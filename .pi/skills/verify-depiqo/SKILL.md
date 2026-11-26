@@ -60,7 +60,9 @@ bin/verify login backoffice
 bin/verify login storefront
 ```
 
-The helper selects a browser page, reuses the expected account or submits the real login UI once, and confirms readiness at the Backoffice dashboard or Storefront rental page. Reuse the selected page for subsequent interactions. If another account is signed in, the helper fails without signing it out. Inspect the selected page before rerunning a failed login.
+The helper selects a browser page, reuses the expected account or submits the real login UI once, and confirms readiness at the Backoffice dashboard or Storefront rental page.
+
+Reuse the selected page for subsequent interactions. If another account is signed in, the helper fails without signing it out. Inspect the selected page before rerunning a failed login.
 
 For unauthenticated scenarios, open the required application through `bin/browser` and confirm readiness before interacting with it.
 
@@ -109,6 +111,8 @@ Snapshot references are transient. After navigation or UI state changes, obtain 
 
 Wait for observable application state rather than arbitrary delays.
 
+Establish the feature's prerequisites before waiting for its content. Use the Feature Map and known baseline to avoid waiting for a state that requires an additional user action.
+
 When visible text represents the expected state:
 
 ```bash
@@ -130,6 +134,8 @@ Group actions when:
 - Intermediate evidence is not necessary.
 
 After the sequence, observe the expected result.
+
+Use `JSON.stringify(...)` when logging structured results from `bin/browser run` to avoid uninformative `[object Object]` output.
 
 Do not hide exploratory interactions or important intermediate verification states inside grouped commands.
 
@@ -214,6 +220,50 @@ Use the observation method appropriate for the behavior under test.
 - Persistence: database inspection.
 
 Prefer focused evidence over large unfiltered output.
+
+### Visual verification
+
+Use explicit viewport emulation for responsive verification.
+
+Desktop:
+
+```bash
+bin/browser emulate --viewport '1440x900x1'
+```
+
+Mobile:
+
+```bash
+bin/browser emulate --viewport '390x844x3,mobile,touch'
+```
+
+Use standalone commands for viewport changes and screenshots.
+
+Wait for the relevant application content before capturing a screenshot.
+
+```bash
+bin/browser screenshot /tmp/<descriptive-name>.png
+```
+
+Inspect the captured screenshot. Capturing a screenshot alone does not establish visual correctness.
+
+When returning to desktop, use explicit desktop emulation:
+
+```bash
+bin/browser emulate --viewport '1440x900x1'
+```
+
+Do not rely on `resize` to override an emulated viewport.
+
+When viewport behavior is uncertain, inspect the actual viewport:
+
+```bash
+bin/browser eval 'JSON.stringify({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio, touch: navigator.maxTouchPoints })'
+```
+
+Mobile viewport emulation verifies responsive layout and touch behavior. Do not treat it as verification of mobile user-agent behavior.
+
+### Console and network
 
 Useful starting points:
 
