@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
+
+const apps = {
+  backoffice: {
+    origin: 'http://app.localhost:3001',
+    emailKey: 'VERIFY_BACKOFFICE_EMAIL',
+    passwordKey: 'VERIFY_BACKOFFICE_PASSWORD',
+    accountKey: 'VERIFY_BACKOFFICE_EMAIL',
+  },
+  storefront: {
+    origin: 'http://guarida-rental.localhost:3002',
+    emailKey: 'VERIFY_STOREFRONT_EMAIL',
+    passwordKey: 'VERIFY_STOREFRONT_PASSWORD',
+    accountKey: 'VERIFY_STOREFRONT_CUSTOMER_ID',
+  },
+};
+
+const [command, target, ...extra] = process.argv.slice(2);
+if (command !== 'login' || !Object.hasOwn(apps, target) || extra.length) {
+  console.error('Usage: bin/verify login <backoffice|storefront>');
+  process.exit(2);
+}
+
+function fail(message) {
+  console.error(`verify login ${target}: ${message}`);
+  process.exit(1);
+}
+
+const app = apps[target];
+let config;
+try {
+  config = parseEnv(readFileSync(new URL('../.env.verify.local', import.meta.url), 'utf8'));
+} catch {
+  fail('Cannot read repository-root .env.verify.local. See the verify-depiqo skill.');
+}
+for (const key of new Set([app.emailKey, app.passwordKey, app.accountKey])) {
+  if (!config[key]?.trim()) fail(`Set ${key} in .env.verify.local.`);
+}
+
+const browserPath = fileURLToPath(new URL('./browser', import.meta.url));
+function browser(args, diagnostic, input) {
+  // AXI errors and snapshots can include page content or script input. Print only our diagnostics.
+  const result = spawnSync(browserPath, args, { encoding: 'utf8', input, timeout: 120_000 });
+  if (result.status !== 0) fail(diagnostic);
+  return result.stdout.trim();
+}
+
+const pages = browser(['pages'], 'Cannot list AXI browser pages; check bin/browser pages.');
+const tabs = [...pages.matchAll(/^\s*(\d+),(.+),(true|false)$/gm)];
+const selected = tabs.find((tab) => tab[3] === 'true');
+const tab = tabs.find((tab) => tab[2].startsWith(`${app.origin}/`))
+  ?? tabs.find((tab) => tab[2] === 'about:blank');
+if (tab && tab !== selected) {
+  browser(['selectpage', tab[1]], 'Cannot select an AXI browser page.');
+} else if (!tab) {
+  browser(['newpage', 'about:blank'], 'Cannot open a selected AXI browser page.');
+}
+
+// Executed by AXI via stdin, not in this process. The credentials are never browser CLI arguments.
+async function login({ target, origin, email, password, account }) {
+  const form = '#login-form';
+  const submit = '#login-submit';
+  const emailInput = `${form} input[name="email"][type="email"]:enabled`;
+  const passwordInput = `${form} input[name="password"][type="password"]:enabled`;
+  const enabledSubmit = `${submit}:enabled`;
+
+  async function waitForState(afterSubmit) {
+    const deadline = Date.now() + 30_000;
+    do {
+      const state = await page.eval(`() => {
+        const { target, origin, submit, emailInput, passwordInput, account, afterSubmit } =
+          ${JSON.stringify({ target, origin, submit, emailInput, passwordInput, account, afterSubmit })};
+        const path = location.pathname.endsWith('/') ? location.pathname.slice(0, -1) : location.pathname;
+        if (location.origin !== origin) return 'unexpected-origin';
+        if (target === 'backoffice' && path === '/change-password') return 'password-change';
+
+        if (target === 'backoffice' && (path === '/dashboard' || path.startsWith('/dashboard/'))) {
+          const email = document.querySelector('[data-authenticated-email]')?.dataset.authenticatedEmail;
+          if (email) return email.toLowerCase() === account.toLowerCase() ? 'ready' : 'wrong-account';
+        }
+        if (target === 'storefront' && path === '/rental') {
+          const customerId = document.querySelector('[data-customer-id]')?.dataset.customerId;
+          if (customerId) return customerId === account ? 'ready' : 'wrong-account';
+        }
+        if (path === '/login') {
+          const button = document.querySelector(submit);
+          const visible = (element) => element?.checkVisibility({ visibilityProperty: true });
+          if (afterSubmit && document.querySelector('#login-error, #login-form [data-slot="field-error"]')) return 'rejected';
+          if (!afterSubmit && !button?.disabled && visible(button) &&
+              visible(document.querySelector(emailInput)) && visible(document.querySelector(passwordInput))) return 'login';
+        }
+        return null;
+      }`);
+      if (state) return state;
+      await page.wait(150);
+    } while (Date.now() < deadline);
+    return afterSubmit ? 'readiness-timeout' : 'initial-timeout';
+  }
+
+  let failure = 'open-failed';
+  try {
+    const { status } = await page.open(`${origin}/login`);
+    if (status >= 400) return failure;
+
+    failure = 'inspect-failed';
+    const state = await waitForState(false);
+    if (state !== 'login') return state === 'ready' ? 'reused' : state;
+
+    failure = 'form-failed';
+    await page.fill(emailInput, email);
+    await page.fill(passwordInput, password);
+    await page.wait(enabledSubmit, 5_000);
+
+    failure = 'submission-unconfirmed';
+    await page.click(enabledSubmit);
+    const result = await waitForState(true);
+    return result === 'ready' ? 'authenticated' : result;
+  } catch {
+    return failure;
+  }
+}
+
+const input = `console.log(await (${login})(${JSON.stringify({
+  target, origin: app.origin,
+  email: config[app.emailKey], password: config[app.passwordKey], account: config[app.accountKey],
+})}));`;
+const outcome = browser(['run'], 'AXI login script failed; check browser and application availability before retrying.', input);
+const diagnostics = {
+  'open-failed': 'Cannot open the local application login page; check that the application is running.',
+  'inspect-failed': 'Cannot inspect authentication state in the selected browser page.',
+  'unexpected-origin': 'The application navigated away from its expected local origin.',
+  'password-change': 'The Backoffice account requires a password change before it can reach the dashboard.',
+  'wrong-account': 'An unexpected account is authenticated. Sign out in the verification browser before retrying.',
+  'initial-timeout': 'Timed out waiting for the login controls or authenticated application.',
+  'form-failed': 'Cannot fill the login controls or enable the submit button. No submission was attempted.',
+  rejected: 'The login UI reported an error. Check the local credentials and application before retrying.',
+  'submission-unconfirmed': 'Could not confirm the login submission. Inspect the browser state before retrying.',
+  'readiness-timeout': 'Login was submitted once, but authenticated readiness was not confirmed. Inspect the browser state before retrying.',
+};
+if (outcome === 'authenticated' || outcome === 'reused') {
+  console.log(`${target} ready (${outcome === 'reused' ? 'reused authenticated session' : 'authenticated through login UI'}).`);
+} else {
+  fail(Object.hasOwn(diagnostics, outcome) ? diagnostics[outcome] : 'AXI did not report login readiness.');
+}

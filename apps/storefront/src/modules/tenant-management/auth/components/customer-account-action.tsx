@@ -30,6 +30,7 @@ export function CustomerAccountAction() {
 			<Button
 				type="button"
 				variant="outline"
+				data-customer-id={logout.isPending ? undefined : customer.id}
 				disabled={logout.isPending}
 				onClick={() => logout.mutate()}
 			>

@@ -12,6 +12,7 @@ import {
 	Link,
 	notFound,
 	redirect,
+	useHydrated,
 	useRouter,
 } from "@tanstack/react-router";
 import { useState } from "react";
@@ -44,10 +45,17 @@ export const Route = createFileRoute("/login")({
 	component: CustomerLoginPage,
 });
 
+const loginIds = {
+	form: "login-form",
+	submit: "login-submit",
+	error: "login-error",
+};
+
 function CustomerLoginPage() {
 	const { storefrontTenant, returnTo } = Route.useRouteContext();
 	const branding = getTenantBranding(storefrontTenant.tenant);
 	const router = useRouter();
+	const hydrated = useHydrated();
 	const login = useCustomerLogin();
 	const createGoogleState = useCreateCustomerGoogleState();
 	const [serverError, setServerError] = useState<string | null>(null);
@@ -98,10 +106,12 @@ function CustomerLoginPage() {
 					</p>
 				</div>
 				<form
+					id={loginIds.form}
+					method="post"
 					onSubmit={(event) => {
 						event.preventDefault();
 						event.stopPropagation();
-						form.handleSubmit();
+						if (hydrated) void form.handleSubmit();
 					}}
 					noValidate
 				>
@@ -120,6 +130,7 @@ function CustomerLoginPage() {
 										id={field.name}
 										name={field.name}
 										type="email"
+										disabled={!hydrated}
 										autoComplete="email"
 										value={field.state.value}
 										onBlur={field.handleBlur}
@@ -143,6 +154,7 @@ function CustomerLoginPage() {
 										id={field.name}
 										name={field.name}
 										type="password"
+										disabled={!hydrated}
 										autoComplete="current-password"
 										value={field.state.value}
 										onBlur={field.handleBlur}
@@ -160,16 +172,20 @@ function CustomerLoginPage() {
 							{([canSubmit, isSubmitting]) => (
 								<Field data-invalid={!!serverError}>
 									<Button
+										id={loginIds.submit}
 										type="submit"
 										className="w-full"
-										disabled={!canSubmit || login.isPending}
+										disabled={!hydrated || !canSubmit || login.isPending}
 									>
 										{isSubmitting || login.isPending
 											? "Iniciando..."
 											: "Iniciar sesión"}
 									</Button>
 									{serverError ? (
-										<FieldError errors={[{ message: serverError }]} />
+										<FieldError
+											id={loginIds.error}
+											errors={[{ message: serverError }]}
+										/>
 									) : null}
 								</Field>
 							)}
@@ -188,7 +204,7 @@ function CustomerLoginPage() {
 					type="button"
 					variant="outline"
 					className="w-full"
-					disabled={createGoogleState.isPending}
+					disabled={!hydrated || createGoogleState.isPending}
 					onClick={startGoogleLogin}
 				>
 					{createGoogleState.isPending
