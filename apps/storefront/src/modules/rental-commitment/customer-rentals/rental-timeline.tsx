@@ -26,7 +26,12 @@ export function RentalTimeline({
 	const now = new Date();
 
 	return (
-		<ol aria-label="Horario de la reserva" className="bg-primary/5 p-4">
+		<ol
+			aria-label={
+				state === "UPCOMING" ? "Horario de la reserva" : "Horario del alquiler"
+			}
+			className="bg-primary/5 p-4"
+		>
 			{events.map(({ label, instant }, index) => {
 				const schedule = formatRentalSchedule(instant, timezone, now);
 				return (

@@ -21,7 +21,7 @@ type RentalDetail = GetStorefrontCustomerRentalDetailResponseDto;
 const statusLabels = {
 	UPCOMING: "Próximo",
 	CURRENT: "En curso",
-	PAST: "Período finalizado",
+	PAST: "Terminó el plazo del alquiler",
 	COMPLETED: "Completado",
 	CANCELLED: "Cancelado",
 } satisfies Record<RentalDetail["state"], string>;
@@ -55,7 +55,8 @@ export function CustomerRentalDetailPage({
 					<div className="space-y-1">
 						<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 							<h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-								Alquiler #{rental.rentalNumber}
+								{rental.state === "UPCOMING" ? "Reserva" : "Alquiler"} #
+								{rental.rentalNumber}
 							</h1>
 							<Badge
 								variant={
@@ -125,7 +126,10 @@ function ScheduleSection({ rental }: { rental: RentalDetail }) {
 							{delivery ? "Envío a domicilio" : rental.branch.name}
 						</p>
 						<p className="text-muted-foreground">
-							{rental.schedule.address ?? "No hay una dirección disponible."}
+							{rental.schedule.address ??
+								(delivery
+									? "Consulta con el negocio para confirmar la dirección de entrega."
+									: "Consulta con la sucursal para confirmar la dirección de retiro.")}
 						</p>
 					</div>
 				</div>
@@ -179,7 +183,7 @@ function EquipmentSection({
 												))}
 											</ul>
 										) : (
-											<p>No hay equipos en este combo.</p>
+											<p>No podemos mostrar qué incluye este combo.</p>
 										)}
 									</div>
 								</details>
@@ -189,7 +193,7 @@ function EquipmentSection({
 				</ul>
 			) : (
 				<p className="text-sm text-muted-foreground">
-					No hay productos para mostrar.
+					No podemos mostrar los equipos de este alquiler.
 				</p>
 			)}
 			{accessories.length > 0 && (
@@ -231,7 +235,7 @@ function PriceSection({ pricing }: Pick<RentalDetail, "pricing">) {
 				<PriceBreakdown pricing={pricing} />
 			) : (
 				<p className="text-sm text-muted-foreground">
-					No hay un precio disponible para este alquiler.
+					Consulta con el negocio para confirmar el precio de este alquiler.
 				</p>
 			)}
 		</RentalDetailSection>
@@ -278,9 +282,7 @@ function PriceBreakdown({
 			)}
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t pt-3 font-semibold">
 				<dt>Total acordado</dt>
-				<dd className="text-base tabular-nums">
-					{money(pricing.total)}
-				</dd>
+				<dd className="text-base tabular-nums">{money(pricing.total)}</dd>
 			</div>
 		</dl>
 	);

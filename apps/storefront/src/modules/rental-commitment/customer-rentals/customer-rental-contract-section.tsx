@@ -14,9 +14,8 @@ const signingStatus = {
 	PENDING_SIGNATURE: { label: "Pendiente de firma" },
 	SIGNED: { label: "Firmado" },
 	RESIGN_REQUIRED: {
-		label: "Se requiere una nueva firma",
-		description:
-			"Los contratos anteriores no corresponden a la versión actual del alquiler.",
+		label: "Contrato actualizado",
+		description: "Tu alquiler cambió. Debes firmar el contrato actualizado.",
 	},
 	VOID: { label: "Contrato anulado" },
 } satisfies Record<
@@ -112,7 +111,7 @@ function ContractDetails({
 			)}
 			{contracts.status === "SIGNED" && !contracts.current && (
 				<p className="text-muted-foreground">
-					El PDF firmado no está disponible.
+					No pudimos mostrar el contrato firmado.
 				</p>
 			)}
 			{contracts.previous.length > 0 && (
@@ -153,7 +152,7 @@ function SignedVersion({
 	return (
 		<div className="space-y-2">
 			<p className="text-muted-foreground">
-				Firma: <time dateTime={version.signedAt}>{signedAt}</time>
+				Firmado el <time dateTime={version.signedAt}>{signedAt}</time>
 			</p>
 			{version.available ? (
 				<div className="flex flex-wrap gap-2">
@@ -168,7 +167,7 @@ function SignedVersion({
 							className: "min-h-11 gap-1.5",
 						})}
 					>
-						<ArrowUpRight aria-hidden="true" className="size-4" /> Ver PDF
+						<ArrowUpRight aria-hidden="true" className="size-4" /> Ver contrato
 					</a>
 					<a
 						href={`${path}?disposition=attachment`}
@@ -185,7 +184,7 @@ function SignedVersion({
 				</div>
 			) : (
 				<p className="text-muted-foreground">
-					El PDF firmado no está disponible.
+					No pudimos mostrar el contrato firmado.
 				</p>
 			)}
 		</div>
