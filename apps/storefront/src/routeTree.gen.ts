@@ -14,6 +14,7 @@ import { Route as SigningRouteImport } from './routes/signing'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as OnboardRouteImport } from './routes/onboard'
+import { Route as MyRentalsRouteImport } from './routes/my-rentals'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as ConfirmedRentalSuccessRouteImport } from './routes/confirmed-rental-success'
@@ -50,6 +51,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const OnboardRoute = OnboardRouteImport.update({
   id: '/onboard',
   path: '/onboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyRentalsRoute = MyRentalsRouteImport.update({
+  id: '/my-rentals',
+  path: '/my-rentals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/confirmed-rental-success': typeof ConfirmedRentalSuccessRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/my-rentals': typeof MyRentalsRoute
   '/onboard': typeof OnboardRoute
   '/register': typeof RegisterRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/confirmed-rental-success': typeof ConfirmedRentalSuccessRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/my-rentals': typeof MyRentalsRoute
   '/onboard': typeof OnboardRoute
   '/register': typeof RegisterRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/confirmed-rental-success': typeof ConfirmedRentalSuccessRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/my-rentals': typeof MyRentalsRoute
   '/onboard': typeof OnboardRoute
   '/register': typeof RegisterRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/confirmed-rental-success'
     | '/health'
     | '/login'
+    | '/my-rentals'
     | '/onboard'
     | '/register'
     | '/robots.txt'
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/confirmed-rental-success'
     | '/health'
     | '/login'
+    | '/my-rentals'
     | '/onboard'
     | '/register'
     | '/robots.txt'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/confirmed-rental-success'
     | '/health'
     | '/login'
+    | '/my-rentals'
     | '/onboard'
     | '/register'
     | '/robots.txt'
@@ -236,6 +248,7 @@ export interface RootRouteChildren {
   ConfirmedRentalSuccessRoute: typeof ConfirmedRentalSuccessRoute
   HealthRoute: typeof HealthRoute
   LoginRoute: typeof LoginRoute
+  MyRentalsRoute: typeof MyRentalsRoute
   OnboardRoute: typeof OnboardRoute
   RegisterRoute: typeof RegisterRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -286,6 +299,13 @@ declare module '@tanstack/react-router' {
       path: '/onboard'
       fullPath: '/onboard'
       preLoaderRoute: typeof OnboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-rentals': {
+      id: '/my-rentals'
+      path: '/my-rentals'
+      fullPath: '/my-rentals'
+      preLoaderRoute: typeof MyRentalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -380,6 +400,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfirmedRentalSuccessRoute: ConfirmedRentalSuccessRoute,
   HealthRoute: HealthRoute,
   LoginRoute: LoginRoute,
+  MyRentalsRoute: MyRentalsRoute,
   OnboardRoute: OnboardRoute,
   RegisterRoute: RegisterRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

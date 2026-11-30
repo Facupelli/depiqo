@@ -5,7 +5,7 @@ import {
 	stripSearchParams,
 	useNavigate,
 } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { RentalFilters } from "@/modules/catalog/components/catalog-filters";
 import {
 	NewArrivals,
@@ -201,6 +201,8 @@ function RentalSectionSkeleton({
 
 function RentalPage() {
 	const loaderData = Route.useLoaderData();
+	const { logoSrc, tenantName } = loaderData.branding;
+	const [failedLogoSrc, setFailedLogoSrc] = useState<string>();
 	const routeSearch = Route.useSearch();
 	const navigate = useNavigate({ from: "/rental/" });
 	const catalogSearch: RentalCatalogSearch | null =
@@ -222,19 +224,25 @@ function RentalPage() {
 	return (
 		<div className="flex min-h-screen flex-col bg-gray-50">
 			<header className="sticky top-0 z-10 border-b bg-white">
-				<div className="container mx-auto flex h-16 items-center gap-4 px-4">
-					{loaderData.branding.logoSrc ? (
-						<img
-							src={loaderData.branding.logoSrc}
-							alt={loaderData.branding.tenantName}
-							className="h-10 w-auto object-contain"
-						/>
-					) : (
-						<span className="text-xl font-bold text-primary">
-							{loaderData.branding.tenantName}
-						</span>
-					)}
-					<div className="ml-auto flex items-center gap-3">
+				<div className="container mx-auto flex h-16 items-center gap-2 px-4 sm:gap-4">
+					<div className="min-w-0 flex-1">
+						{logoSrc && logoSrc !== failedLogoSrc ? (
+							<img
+								src={logoSrc}
+								alt={tenantName}
+								className="h-10 w-auto max-w-full object-contain object-left"
+								onError={() => setFailedLogoSrc(logoSrc)}
+							/>
+						) : (
+							<p
+								className="truncate text-lg font-bold text-primary sm:text-xl"
+								title={tenantName}
+							>
+								{tenantName}
+							</p>
+						)}
+					</div>
+					<div className="flex shrink-0 items-center gap-1 sm:gap-3">
 						{catalogSearch && <CartPopover search={catalogSearch} />}
 						<CustomerAccountAction />
 					</div>
