@@ -31,11 +31,11 @@ export type StorefrontApiFetchOptions = Omit<RequestInit, "body"> & {
 
 const responseEnvelopeSchema = z.object({ data: z.unknown() });
 
-export const storefrontApiFetch = createServerOnlyFn(
-	async <T>(
+export const storefrontApiResponse = createServerOnlyFn(
+	async (
 		requestContext: StorefrontRequestContext,
 		options: StorefrontApiFetchOptions,
-	): Promise<T | null> => {
+	): Promise<Response> => {
 		const startedAt = Date.now();
 		let trustedContext: TrustedTenantContext;
 
@@ -143,6 +143,16 @@ export const storefrontApiFetch = createServerOnlyFn(
 			response.status,
 		);
 
+		return response;
+	},
+);
+
+export const storefrontApiFetch = createServerOnlyFn(
+	async <T>(
+		requestContext: StorefrontRequestContext,
+		options: StorefrontApiFetchOptions,
+	): Promise<T | null> => {
+		const response = await storefrontApiResponse(requestContext, options);
 		if (response.status === 204) {
 			return null;
 		}

@@ -6,13 +6,20 @@ import { Button, buttonVariants } from "@repo/ui/components/button";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
-import { ArrowLeft, History, MapPin, Package } from "lucide-react";
+import {
+	ArrowLeft,
+	ChevronRight,
+	History,
+	MapPin,
+	Package,
+} from "lucide-react";
 import { useId } from "react";
 import {
 	formatRentalHistoryPeriod,
 	formatRentalSchedule,
 } from "./customer-rental-dates";
 import { customerRentalsQuery } from "./customer-rentals.queries";
+import { RentalTimeline } from "./rental-timeline";
 
 export function CustomerRentalsPage({
 	tenantId,
@@ -258,12 +265,23 @@ function FeaturedRental({ rental }: { rental: StorefrontCustomerRentalDto }) {
 	const delivery = rental.fulfillmentMethod === "DELIVERY";
 
 	return (
-		<article className="overflow-hidden rounded-xl border bg-background">
-			<RentalTimeline rental={rental} />
-			<div className="space-y-2 p-4">
-				<p className="text-sm font-medium text-muted-foreground">
-					Alquiler #{rental.rentalNumber}
-				</p>
+		<Link
+			to="/my-rentals/$rentalId"
+			params={{ rentalId: rental.id }}
+			className="block overflow-hidden rounded-xl border bg-background transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+		>
+			<RentalTimeline
+				fulfillmentMethod={rental.fulfillmentMethod}
+				state={rental.state}
+				start={rental.pickupAt}
+				end={rental.returnAt}
+				timezone={rental.branch.timezone}
+			/>
+			<div className="space-y-2 border-t p-4">
+				<div className="flex items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
+					<p>Alquiler #{rental.rentalNumber}</p>
+					<ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+				</div>
 				<RentalProducts rental={rental} />
 				<p className="flex items-start gap-2 text-sm text-muted-foreground">
 					<MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -272,54 +290,7 @@ function FeaturedRental({ rental }: { rental: StorefrontCustomerRentalDto }) {
 					</span>
 				</p>
 			</div>
-		</article>
-	);
-}
-
-function RentalTimeline({ rental }: { rental: StorefrontCustomerRentalDto }) {
-	const delivery = rental.fulfillmentMethod === "DELIVERY";
-	const events = [
-		{ label: delivery ? "Entrega" : "Retiro", instant: rental.pickupAt },
-		{
-			label: delivery ? "Retiro a domicilio" : "Devolución",
-			instant: rental.returnAt,
-		},
-	];
-	const nextEvent = rental.state === "CURRENT" ? 1 : 0;
-	const now = new Date();
-
-	return (
-		<ol aria-label="Horario previsto" className="border-b bg-primary/5 p-4">
-			{events.map(({ label, instant }, index) => {
-				const schedule = formatRentalSchedule(
-					instant,
-					rental.branch.timezone,
-					now,
-				);
-				return (
-					<li
-						key={label}
-						data-next={index === nextEvent ? "" : undefined}
-						className="group relative pl-5 not-last:pb-3 not-last:before:absolute not-last:before:top-2.5 not-last:before:-bottom-2.5 not-last:before:left-1 not-last:before:w-px not-last:before:-translate-x-1/2 not-last:before:bg-border not-last:before:content-['']"
-					>
-						<span
-							aria-hidden="true"
-							className="absolute top-1.5 left-0 size-2 rounded-full border border-muted-foreground bg-background group-data-next:border-primary group-data-next:bg-primary"
-						/>
-						<p className="text-sm font-medium text-muted-foreground group-data-next:text-foreground">
-							{label}
-						</p>
-						<time
-							dateTime={instant}
-							className="mt-0.5 flex items-baseline justify-between gap-2 text-sm text-muted-foreground group-data-next:font-semibold group-data-next:text-foreground"
-						>
-							<span>{schedule.date}</span>{" "}
-							<span className="shrink-0 tabular-nums">{schedule.time}</span>
-						</time>
-					</li>
-				);
-			})}
-		</ol>
+		</Link>
 	);
 }
 
@@ -341,35 +312,47 @@ function CompactRentals({
 	return (
 		<ul className="divide-y overflow-hidden rounded-xl border bg-background">
 			{rentals.map((rental) => (
-				<li key={rental.id} className="min-w-0 space-y-1 p-4">
-					<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-						<p className="text-sm font-medium text-muted-foreground">
-							Alquiler #{rental.rentalNumber}
-						</p>
-						{history && (
-							<span
-								className={
-									rental.state === "CANCELLED"
-										? "text-sm font-medium text-destructive"
-										: "text-sm text-muted-foreground"
-								}
-							>
-								{historyLabels[rental.state]}
-							</span>
-						)}
-					</div>
-					<RentalProducts rental={rental} />
-					{history ? (
-						<p className="text-sm text-muted-foreground">
-							{formatRentalHistoryPeriod(
-								rental.pickupAt,
-								rental.returnAt,
-								rental.branch.timezone,
+				<li key={rental.id} className="min-w-0">
+					<Link
+						to="/my-rentals/$rentalId"
+						params={{ rentalId: rental.id }}
+						className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+					>
+						<div className="min-w-0 flex-1 space-y-1">
+							<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+								<p className="text-sm font-medium text-muted-foreground">
+									Alquiler #{rental.rentalNumber}
+								</p>
+								{history && (
+									<span
+										className={
+											rental.state === "CANCELLED"
+												? "text-sm font-medium text-destructive"
+												: "text-sm text-muted-foreground"
+										}
+									>
+										{historyLabels[rental.state]}
+									</span>
+								)}
+							</div>
+							<RentalProducts rental={rental} />
+							{history ? (
+								<p className="text-sm text-muted-foreground">
+									{formatRentalHistoryPeriod(
+										rental.pickupAt,
+										rental.returnAt,
+										rental.branch.timezone,
+									)}
+								</p>
+							) : (
+								<CompactRentalSchedule rental={rental} />
 							)}
-						</p>
-					) : (
-						<CompactRentalSchedule rental={rental} />
-					)}
+						</div>
+						<ChevronRight
+							aria-hidden="true"
+							className="size-4 shrink-0 text-muted-foreground"
+						/>
+					</Link>
 				</li>
 			))}
 		</ul>

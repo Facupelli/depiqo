@@ -20,6 +20,7 @@ export * from "./get-rentals.contract";
 export * from "./get-rental-offer-availability.contract";
 export * from "./get-replacement-asset-candidates.contract";
 export * from "./get-storefront-branches.contract";
+export * from "./get-storefront-customer-rental-detail.contract";
 export * from "./get-storefront-customer-rentals.contract";
 export * from "./get-storefront-rental-offer-availability.contract";
 export * from "./add-rental-selection.contract";

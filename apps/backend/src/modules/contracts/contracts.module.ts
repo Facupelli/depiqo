@@ -34,6 +34,16 @@ import { PublicRentalRemitoSigningService } from './features/public-rental-remit
 import { SendRentalRemitoSigningInvitationHttpController } from './features/send-rental-remito-signing-invitation/send-rental-remito-signing-invitation.http.controller';
 import { SendRentalRemitoSigningInvitationService } from './features/send-rental-remito-signing-invitation/send-rental-remito-signing-invitation.service';
 
+import { CustomerRentalContractAccess } from './features/storefront-customer-rental-contracts/customer-rental-contract-access.service';
+import {
+  GetCustomerRentalContractsHttpController,
+  GetCustomerRentalSignedPdfHttpController,
+} from './features/storefront-customer-rental-contracts/customer-rental-contracts.controller';
+import {
+  GetCustomerRentalContractsHandler,
+  GetCustomerRentalSignedPdfHandler,
+} from './features/storefront-customer-rental-contracts/customer-rental-contracts.handler';
+
 @Module({
   imports: [
     AssetInventoryModule,
@@ -48,6 +58,8 @@ import { SendRentalRemitoSigningInvitationService } from './features/send-rental
     GenerateRentalRemitoHttpController,
     GetRentalContractSigningSummaryHttpController,
     PublicRentalRemitoSigningHttpController,
+    GetCustomerRentalContractsHttpController,
+    GetCustomerRentalSignedPdfHttpController,
     SendRentalRemitoSigningInvitationHttpController,
   ],
   providers: [
@@ -68,6 +80,9 @@ import { SendRentalRemitoSigningInvitationService } from './features/send-rental
     RentalRemitoSigningRequestService,
     HandleConfirmedRentalEditedEventHandler,
     PublicRentalRemitoSigningService,
+    CustomerRentalContractAccess,
+    GetCustomerRentalContractsHandler,
+    GetCustomerRentalSignedPdfHandler,
     SendRentalRemitoSigningInvitationService,
     {
       provide: RentalRemitoRendererPort,

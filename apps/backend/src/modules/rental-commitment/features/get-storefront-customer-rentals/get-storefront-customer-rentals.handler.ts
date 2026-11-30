@@ -1,11 +1,12 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import type { GetStorefrontCustomerRentalsResponseDto, StorefrontCustomerRentalStateDto } from '@repo/api-contracts';
+import type { GetStorefrontCustomerRentalsResponseDto } from '@repo/api-contracts';
 
 import { PrismaService } from 'src/core/database/prisma.service';
 import { Prisma } from 'src/generated/prisma/client';
 import { V2RentalStatus } from 'src/generated/prisma/enums';
 import { BranchFacts } from 'src/modules/tenant-management/public-api/branch-facts.public-api';
 
+import { toCustomerRentalState, visibleCustomerRentals } from '../../application/customer-rental-visibility';
 import { GetStorefrontCustomerRentalsQuery } from './get-storefront-customer-rentals.query';
 
 const SELECTION_PREVIEW_SIZE = 3;
@@ -23,7 +24,7 @@ export class GetStorefrontCustomerRentalsHandler implements IQueryHandler<
   async execute(query: GetStorefrontCustomerRentalsQuery): Promise<GetStorefrontCustomerRentalsResponseDto> {
     const { tenantId, customerId, view, page, pageSize } = query;
     const now = new Date();
-    const where: Prisma.V2RentalWhereInput = { tenantId, customerId };
+    const where = visibleCustomerRentals(tenantId, customerId);
     const orderBy: Prisma.V2RentalOrderByWithRelationInput[] = [];
 
     if (view === 'CURRENT_AND_UPCOMING') {
@@ -31,11 +32,12 @@ export class GetStorefrontCustomerRentalsHandler implements IQueryHandler<
       where.periodEnd = { gt: now };
       orderBy.push({ periodStart: 'asc' });
     } else {
-      where.OR = [
-        { status: V2RentalStatus.CONFIRMED, periodEnd: { lte: now } },
-        { status: V2RentalStatus.COMPLETED },
-        { status: V2RentalStatus.CANCELLED, confirmedAt: { not: null } },
-      ];
+      where.AND = {
+        OR: [
+          { status: V2RentalStatus.CONFIRMED, periodEnd: { lte: now } },
+          { status: { in: [V2RentalStatus.COMPLETED, V2RentalStatus.CANCELLED] } },
+        ],
+      };
       orderBy.push({ periodEnd: 'desc' });
     }
     orderBy.push({ rentalNumber: 'asc' });
@@ -89,7 +91,7 @@ export class GetStorefrontCustomerRentalsHandler implements IQueryHandler<
         return {
           id: row.id,
           rentalNumber: row.rentalNumber,
-          state: toRentalState(row.status, row.periodStart, row.periodEnd, now),
+          state: toCustomerRentalState(row.status, row.periodStart, row.periodEnd, now),
           fulfillmentMethod: row.fulfillmentMethod,
           pickupAt: row.periodStart.toISOString(),
           returnAt: row.periodEnd.toISOString(),
@@ -105,24 +107,5 @@ export class GetStorefrontCustomerRentalsHandler implements IQueryHandler<
       page,
       pageSize,
     };
-  }
-}
-
-function toRentalState(
-  status: V2RentalStatus,
-  periodStart: Date,
-  periodEnd: Date,
-  now: Date,
-): StorefrontCustomerRentalStateDto {
-  switch (status) {
-    case V2RentalStatus.COMPLETED:
-      return 'COMPLETED';
-    case V2RentalStatus.CANCELLED:
-      return 'CANCELLED';
-    case V2RentalStatus.CONFIRMED:
-      if (periodEnd <= now) return 'PAST';
-      return periodStart <= now ? 'CURRENT' : 'UPCOMING';
-    default:
-      throw new Error('Unexpected lifecycle status for a customer rental.');
   }
 }

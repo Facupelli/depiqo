@@ -23,10 +23,12 @@ import { Route as RentalIndexRouteImport } from './routes/rental/index'
 import { Route as CartIndexRouteImport } from './routes/cart/index'
 import { Route as SessionSplatRouteImport } from './routes/session/$'
 import { Route as PublicSigningSplatRouteImport } from './routes/public-signing/$'
+import { Route as MyRentalsRentalIdRouteImport } from './routes/my-rentals_.$rentalId'
 import { Route as ApiCustomerUploadRouteImport } from './routes/api/customer-upload'
 import { Route as AuthGoogleStartRouteImport } from './routes/auth/google/start'
 import { Route as AuthGoogleFinalizeRouteImport } from './routes/auth/google/finalize'
 import { Route as AuthGoogleCallbackRouteImport } from './routes/auth/google/callback'
+import { Route as ApiCustomerRentalContractsRentalIdVersionIdRouteImport } from './routes/api/customer-rental-contracts/$rentalId/$versionId'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
@@ -98,6 +100,11 @@ const PublicSigningSplatRoute = PublicSigningSplatRouteImport.update({
   path: '/public-signing/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyRentalsRentalIdRoute = MyRentalsRentalIdRouteImport.update({
+  id: '/my-rentals_/$rentalId',
+  path: '/my-rentals/$rentalId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCustomerUploadRoute = ApiCustomerUploadRouteImport.update({
   id: '/api/customer-upload',
   path: '/api/customer-upload',
@@ -118,6 +125,12 @@ const AuthGoogleCallbackRoute = AuthGoogleCallbackRouteImport.update({
   path: '/auth/google/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCustomerRentalContractsRentalIdVersionIdRoute =
+  ApiCustomerRentalContractsRentalIdVersionIdRouteImport.update({
+    id: '/api/customer-rental-contracts/$rentalId/$versionId',
+    path: '/api/customer-rental-contracts/$rentalId/$versionId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -131,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/signing': typeof SigningRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/customer-upload': typeof ApiCustomerUploadRoute
+  '/my-rentals/$rentalId': typeof MyRentalsRentalIdRoute
   '/public-signing/$': typeof PublicSigningSplatRoute
   '/session/$': typeof SessionSplatRoute
   '/cart/': typeof CartIndexRoute
@@ -138,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/auth/google/finalize': typeof AuthGoogleFinalizeRoute
   '/auth/google/start': typeof AuthGoogleStartRoute
+  '/api/customer-rental-contracts/$rentalId/$versionId': typeof ApiCustomerRentalContractsRentalIdVersionIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -151,6 +166,7 @@ export interface FileRoutesByTo {
   '/signing': typeof SigningRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/customer-upload': typeof ApiCustomerUploadRoute
+  '/my-rentals/$rentalId': typeof MyRentalsRentalIdRoute
   '/public-signing/$': typeof PublicSigningSplatRoute
   '/session/$': typeof SessionSplatRoute
   '/cart': typeof CartIndexRoute
@@ -158,6 +174,7 @@ export interface FileRoutesByTo {
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/auth/google/finalize': typeof AuthGoogleFinalizeRoute
   '/auth/google/start': typeof AuthGoogleStartRoute
+  '/api/customer-rental-contracts/$rentalId/$versionId': typeof ApiCustomerRentalContractsRentalIdVersionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -172,6 +189,7 @@ export interface FileRoutesById {
   '/signing': typeof SigningRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/customer-upload': typeof ApiCustomerUploadRoute
+  '/my-rentals_/$rentalId': typeof MyRentalsRentalIdRoute
   '/public-signing/$': typeof PublicSigningSplatRoute
   '/session/$': typeof SessionSplatRoute
   '/cart/': typeof CartIndexRoute
@@ -179,6 +197,7 @@ export interface FileRoutesById {
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
   '/auth/google/finalize': typeof AuthGoogleFinalizeRoute
   '/auth/google/start': typeof AuthGoogleStartRoute
+  '/api/customer-rental-contracts/$rentalId/$versionId': typeof ApiCustomerRentalContractsRentalIdVersionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -194,6 +213,7 @@ export interface FileRouteTypes {
     | '/signing'
     | '/sitemap.xml'
     | '/api/customer-upload'
+    | '/my-rentals/$rentalId'
     | '/public-signing/$'
     | '/session/$'
     | '/cart/'
@@ -201,6 +221,7 @@ export interface FileRouteTypes {
     | '/auth/google/callback'
     | '/auth/google/finalize'
     | '/auth/google/start'
+    | '/api/customer-rental-contracts/$rentalId/$versionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -214,6 +235,7 @@ export interface FileRouteTypes {
     | '/signing'
     | '/sitemap.xml'
     | '/api/customer-upload'
+    | '/my-rentals/$rentalId'
     | '/public-signing/$'
     | '/session/$'
     | '/cart'
@@ -221,6 +243,7 @@ export interface FileRouteTypes {
     | '/auth/google/callback'
     | '/auth/google/finalize'
     | '/auth/google/start'
+    | '/api/customer-rental-contracts/$rentalId/$versionId'
   id:
     | '__root__'
     | '/'
@@ -234,6 +257,7 @@ export interface FileRouteTypes {
     | '/signing'
     | '/sitemap.xml'
     | '/api/customer-upload'
+    | '/my-rentals_/$rentalId'
     | '/public-signing/$'
     | '/session/$'
     | '/cart/'
@@ -241,6 +265,7 @@ export interface FileRouteTypes {
     | '/auth/google/callback'
     | '/auth/google/finalize'
     | '/auth/google/start'
+    | '/api/customer-rental-contracts/$rentalId/$versionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -255,6 +280,7 @@ export interface RootRouteChildren {
   SigningRoute: typeof SigningRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiCustomerUploadRoute: typeof ApiCustomerUploadRoute
+  MyRentalsRentalIdRoute: typeof MyRentalsRentalIdRoute
   PublicSigningSplatRoute: typeof PublicSigningSplatRoute
   SessionSplatRoute: typeof SessionSplatRoute
   CartIndexRoute: typeof CartIndexRoute
@@ -262,6 +288,7 @@ export interface RootRouteChildren {
   AuthGoogleCallbackRoute: typeof AuthGoogleCallbackRoute
   AuthGoogleFinalizeRoute: typeof AuthGoogleFinalizeRoute
   AuthGoogleStartRoute: typeof AuthGoogleStartRoute
+  ApiCustomerRentalContractsRentalIdVersionIdRoute: typeof ApiCustomerRentalContractsRentalIdVersionIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -364,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicSigningSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/my-rentals_/$rentalId': {
+      id: '/my-rentals_/$rentalId'
+      path: '/my-rentals/$rentalId'
+      fullPath: '/my-rentals/$rentalId'
+      preLoaderRoute: typeof MyRentalsRentalIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/customer-upload': {
       id: '/api/customer-upload'
       path: '/api/customer-upload'
@@ -392,6 +426,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthGoogleCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/customer-rental-contracts/$rentalId/$versionId': {
+      id: '/api/customer-rental-contracts/$rentalId/$versionId'
+      path: '/api/customer-rental-contracts/$rentalId/$versionId'
+      fullPath: '/api/customer-rental-contracts/$rentalId/$versionId'
+      preLoaderRoute: typeof ApiCustomerRentalContractsRentalIdVersionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -407,6 +448,7 @@ const rootRouteChildren: RootRouteChildren = {
   SigningRoute: SigningRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiCustomerUploadRoute: ApiCustomerUploadRoute,
+  MyRentalsRentalIdRoute: MyRentalsRentalIdRoute,
   PublicSigningSplatRoute: PublicSigningSplatRoute,
   SessionSplatRoute: SessionSplatRoute,
   CartIndexRoute: CartIndexRoute,
@@ -414,6 +456,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthGoogleCallbackRoute: AuthGoogleCallbackRoute,
   AuthGoogleFinalizeRoute: AuthGoogleFinalizeRoute,
   AuthGoogleStartRoute: AuthGoogleStartRoute,
+  ApiCustomerRentalContractsRentalIdVersionIdRoute:
+    ApiCustomerRentalContractsRentalIdVersionIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

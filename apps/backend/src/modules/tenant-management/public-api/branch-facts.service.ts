@@ -53,6 +53,7 @@ export class BranchFactsService extends BranchFacts {
       select: {
         id: true,
         name: true,
+        address: true,
         isActive: true,
         deletedAt: true,
         timezone: true,
@@ -113,6 +114,7 @@ export class BranchFactsService extends BranchFacts {
           return {
             branchId: branch.id,
             displayName: branch.name,
+            displayAddress: branch.operationalLocationFormattedAddress?.trim() || branch.address?.trim() || null,
             isActive: branch.isActive,
             isDeleted: branch.deletedAt !== null,
             effectiveTimezone,
