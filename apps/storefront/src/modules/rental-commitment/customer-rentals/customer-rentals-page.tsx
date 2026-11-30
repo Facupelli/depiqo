@@ -91,8 +91,8 @@ function RentalsList({
 	if (query.data?.pages.some((page) => page === null)) {
 		return (
 			<ListMessage
-				title="Volvé a iniciar sesión"
-				description="No pudimos confirmar tu sesión para mostrarte los alquileres."
+				title="Vuelve a iniciar sesión"
+				description="Así podrás volver a ver tus alquileres."
 			>
 				<Link
 					to="/login"
@@ -124,7 +124,7 @@ function RentalsList({
 		return (
 			<ListMessage
 				title="No pudimos cargar tus alquileres"
-				description="Intentá de nuevo en unos instantes."
+				description="Inténtalo de nuevo en unos instantes."
 			>
 				<Button
 					variant="outline"
@@ -151,13 +151,13 @@ function RentalsList({
 			<ListMessage
 				title={
 					history
-						? "Todavía no tenés historial"
-						: "No tenés alquileres actuales ni próximos"
+						? "Aún no tienes historial de alquileres"
+						: "No tienes reservas activas"
 				}
 				description={
 					history
-						? "Acá vas a encontrar tus alquileres pasados y las reservas canceladas después de confirmarse."
-						: "Cuando confirmes un alquiler, vas a poder consultar su horario acá."
+						? "Aquí podrás consultar tus alquileres anteriores."
+						: "Tus próximas reservas aparecerán aquí."
 				}
 			>
 				{!history && (
@@ -244,7 +244,7 @@ function HomeRentals({ rentals }: { rentals: StorefrontCustomerRentalDto[] }) {
 			{next && (
 				<section aria-labelledby={nextId} className="space-y-3">
 					<h2 id={nextId} className="text-lg font-semibold">
-						Próximo alquiler
+						Próxima reserva
 					</h2>
 					<FeaturedRental rental={next} />
 				</section>
@@ -279,7 +279,10 @@ function FeaturedRental({ rental }: { rental: StorefrontCustomerRentalDto }) {
 			/>
 			<div className="space-y-2 border-t p-4">
 				<div className="flex items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
-					<p>Alquiler #{rental.rentalNumber}</p>
+					<p>
+						{rental.state === "UPCOMING" ? "Reserva" : "Alquiler"} #
+						{rental.rentalNumber}
+					</p>
 					<ChevronRight aria-hidden="true" className="size-4 shrink-0" />
 				</div>
 				<RentalProducts rental={rental} />
@@ -297,7 +300,7 @@ function FeaturedRental({ rental }: { rental: StorefrontCustomerRentalDto }) {
 const historyLabels: Partial<
 	Record<StorefrontCustomerRentalDto["state"], string>
 > = {
-	PAST: "Período finalizado",
+	PAST: "Terminó el plazo del alquiler",
 	COMPLETED: "Completado",
 	CANCELLED: "Cancelado",
 };
@@ -321,7 +324,8 @@ function CompactRentals({
 						<div className="min-w-0 flex-1 space-y-1">
 							<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 								<p className="text-sm font-medium text-muted-foreground">
-									Alquiler #{rental.rentalNumber}
+									{rental.state === "UPCOMING" ? "Reserva" : "Alquiler"} #
+									{rental.rentalNumber}
 								</p>
 								{history && (
 									<span
