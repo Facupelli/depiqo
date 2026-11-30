@@ -30,6 +30,7 @@ export interface BranchOperationalLocation {
 export interface BranchFact {
   branchId: string;
   displayName: string;
+  displayAddress: string | null;
   isActive: boolean;
   isDeleted: boolean;
   effectiveTimezone: string;

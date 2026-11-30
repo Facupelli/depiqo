@@ -17,6 +17,7 @@ import {
 	Link,
 	Outlet,
 	redirect,
+	useHydrated,
 	useNavigate,
 	useRouterState,
 } from "@tanstack/react-router";
@@ -67,6 +68,7 @@ export const Route = createFileRoute("/_admin/dashboard")({
 
 function DashboardLayout() {
 	const { user } = Route.useRouteContext();
+	const hydrated = useHydrated();
 	const { data: business } = useSuspenseQuery(currentBusinessQueries.current());
 	const usesWorkingBranchContext = canAny(
 		user.permissions,
@@ -98,7 +100,10 @@ function DashboardLayout() {
 				</SidebarFooter>
 			</Sidebar>
 
-			<div className="min-w-0 flex-1 bg-gray-50">
+			<div
+				className="min-w-0 flex-1 bg-gray-50"
+				data-authenticated-email={hydrated ? user.email : undefined}
+			>
 				<header className="sticky top-0 z-30 flex items-center gap-2 border-b border-neutral-200 bg-white px-3 py-2 lg:hidden">
 					<SidebarTrigger />
 					{usesWorkingBranchContext ? (
@@ -334,10 +339,12 @@ function BranchSelector({ className }: { className?: string }) {
 
 function UserPopover({ name, email }: { name: string | null; email: string }) {
 	const { mutateAsync: logOut } = useLogout();
+	const hydrated = useHydrated();
 
 	return (
 		<Popover>
 			<PopoverTrigger
+				disabled={!hydrated}
 				render={
 					<button
 						type="button"

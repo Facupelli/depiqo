@@ -80,6 +80,10 @@ import { GetRentalOfferAvailabilityHttpController } from './features/get-rental-
 import { GetRentalOfferAvailabilityHandler } from './features/get-rental-offer-availability/get-rental-offer-availability.handler';
 import { GetStorefrontBranchesHttpController } from './features/get-storefront-branches/get-storefront-branches.controller';
 import { GetStorefrontBranchesHandler } from './features/get-storefront-branches/get-storefront-branches.handler';
+import { GetStorefrontCustomerRentalDetailHttpController } from './features/get-storefront-customer-rental-detail/get-storefront-customer-rental-detail.controller';
+import { GetStorefrontCustomerRentalDetailHandler } from './features/get-storefront-customer-rental-detail/get-storefront-customer-rental-detail.handler';
+import { GetStorefrontCustomerRentalsHttpController } from './features/get-storefront-customer-rentals/get-storefront-customer-rentals.controller';
+import { GetStorefrontCustomerRentalsHandler } from './features/get-storefront-customer-rentals/get-storefront-customer-rentals.handler';
 import { GetStorefrontRentalOfferAvailabilityHttpController } from './features/get-storefront-rental-offer-availability/get-storefront-rental-offer-availability.controller';
 import { GetStorefrontRentalOfferAvailabilityHandler } from './features/get-storefront-rental-offer-availability/get-storefront-rental-offer-availability.handler';
 import {
@@ -148,6 +152,8 @@ import { RentalLifecycleFactsService } from './public-api/rental-lifecycle-facts
     GetRentalsHttpController,
     GetRentalOfferAvailabilityHttpController,
     GetStorefrontBranchesHttpController,
+    GetStorefrontCustomerRentalDetailHttpController,
+    GetStorefrontCustomerRentalsHttpController,
     GetStorefrontRentalOfferAvailabilityHttpController,
   ],
   providers: [
@@ -200,6 +206,8 @@ import { RentalLifecycleFactsService } from './public-api/rental-lifecycle-facts
     GetRentalsHandler,
     GetRentalOfferAvailabilityHandler,
     GetStorefrontBranchesHandler,
+    GetStorefrontCustomerRentalDetailHandler,
+    GetStorefrontCustomerRentalsHandler,
     GetStorefrontRentalOfferAvailabilityHandler,
     RentalOwnerSplitCalculator,
     { provide: AcceptedRentalPricingFacts, useClass: AcceptedRentalPricingFactsService },

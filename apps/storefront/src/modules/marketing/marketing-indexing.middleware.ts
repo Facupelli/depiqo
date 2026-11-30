@@ -13,9 +13,10 @@ export const marketingIndexingMiddleware = createMiddleware().server(
 		if (redirect) return redirect;
 
 		const result = await next();
-		if (shouldNoindex(host.hostname, url.pathname)) {
-			result.response.headers.set("X-Robots-Tag", "noindex");
-		}
-		return result;
+		if (!shouldNoindex(host.hostname, url.pathname)) return result;
+
+		const response = new Response(result.response.body, result.response);
+		response.headers.set("X-Robots-Tag", "noindex");
+		return { ...result, response };
 	},
 );

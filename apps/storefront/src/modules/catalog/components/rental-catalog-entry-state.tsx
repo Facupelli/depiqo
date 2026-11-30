@@ -36,20 +36,22 @@ export function BranchSelection({
 				</output>
 			)}
 
-			<div className="grid gap-3 sm:grid-cols-2">
+			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				{branches.map((branch) => (
 					<Button
 						key={branch.id}
 						type="button"
 						variant="outline"
-						className="h-auto min-h-16 justify-start gap-3 rounded-xl px-4 py-3 text-left"
+						className="h-auto min-h-16 justify-start gap-3 rounded-xl px-4 py-3 text-left whitespace-normal"
 						onClick={() => onSelect(branch.id)}
 					>
 						<Building2
 							className="size-5 shrink-0 text-muted-foreground"
 							aria-hidden="true"
 						/>
-						<span className="font-medium text-foreground">{branch.name}</span>
+						<span className="min-w-0 wrap-anywhere font-medium text-foreground">
+							{branch.name}
+						</span>
 					</Button>
 				))}
 			</div>

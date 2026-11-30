@@ -15,7 +15,12 @@ import {
 } from "@repo/ui/components/field";
 import { Input } from "@repo/ui/components/input";
 import { useForm } from "@tanstack/react-form";
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	redirect,
+	useHydrated,
+	useRouter,
+} from "@tanstack/react-router";
 import { useState } from "react";
 import { useLogin } from "@/auth/login/login.mutation";
 import { loginSchema } from "@/auth/login/login-form.schema";
@@ -47,11 +52,16 @@ export const Route = createFileRoute("/login")({
 	component: LoginPage,
 });
 
-const formId = "login-user";
+const loginIds = {
+	form: "login-form",
+	submit: "login-submit",
+	error: "login-error",
+};
 
 function LoginPage() {
 	const router = useRouter();
 	const search = Route.useSearch();
+	const hydrated = useHydrated();
 	const { mutateAsync: login, isPending } = useLogin();
 
 	const form = useForm({
@@ -120,10 +130,11 @@ function LoginPage() {
 					</CardHeader>
 					<CardContent>
 						<form
-							id={formId}
+							id={loginIds.form}
+							method="post"
 							onSubmit={(e) => {
 								e.preventDefault();
-								form.handleSubmit();
+								if (hydrated) void form.handleSubmit();
 							}}
 							className="space-y-10"
 						>
@@ -146,6 +157,7 @@ function LoginPage() {
 													onChange={(e) => field.handleChange(e.target.value)}
 													aria-invalid={isInvalid}
 													type="email"
+													disabled={!hydrated}
 													placeholder="admin@empresa.com"
 												/>
 												{isInvalid && (
@@ -173,6 +185,7 @@ function LoginPage() {
 													onChange={(e) => field.handleChange(e.target.value)}
 													aria-invalid={isInvalid}
 													type="password"
+													disabled={!hydrated}
 													placeholder="********"
 												/>
 												{isInvalid && (
@@ -198,8 +211,9 @@ function LoginPage() {
 									<Button
 										className="uppercase w-full py-5"
 										type="submit"
-										form={formId}
-										disabled={!canSubmit || isPending}
+										form={loginIds.form}
+										id={loginIds.submit}
+										disabled={!hydrated || !canSubmit || isPending}
 									>
 										{isSubmitting || isPending
 											? "Cargando..."
@@ -207,7 +221,10 @@ function LoginPage() {
 									</Button>
 
 									{serverError && (
-										<FieldError errors={[{ message: serverError }]} />
+										<FieldError
+											id={loginIds.error}
+											errors={[{ message: serverError }]}
+										/>
 									)}
 								</Field>
 							)}

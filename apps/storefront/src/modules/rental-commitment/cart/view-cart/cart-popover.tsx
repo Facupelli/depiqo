@@ -46,9 +46,11 @@ export function CartPopover({ search }: { search?: RentalCatalogSearch }) {
 					<Button
 						type="button"
 						variant="outline"
-						className="relative gap-2 rounded-full"
+						className="relative h-11 min-w-11 gap-2 rounded-full"
+						aria-label={itemCount ? `Pedido (${itemCount})` : "Pedido"}
 					>
-						<ShoppingBag /> <span className="hidden sm:inline">Pedido</span>
+						<ShoppingBag aria-hidden="true" />{" "}
+						<span className="hidden sm:inline">Pedido</span>
 						{itemCount > 0 && (
 							<span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] text-primary-foreground">
 								{itemCount > 99 ? "99+" : itemCount}
