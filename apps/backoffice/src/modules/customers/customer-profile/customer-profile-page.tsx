@@ -72,6 +72,9 @@ export function CustomerProfilePage({
 	const { data: customer } = useCustomerProfile(customerId);
 	const timezone = useTenantTimezone();
 	const submitted = customer.submittedProfile;
+	const knownCustomerName = submitted?.knowsExistingCustomer
+		? submitted.knownCustomerName?.trim()
+		: null;
 
 	return (
 		<div className="mx-auto max-w-6xl space-y-6">
@@ -160,6 +163,12 @@ export function CustomerProfilePage({
 											label="Conoce a un cliente"
 											value={submitted.knowsExistingCustomer ? "Sí" : "No"}
 										/>
+										{knownCustomerName && (
+											<Field
+												label="Cliente conocido"
+												value={knownCustomerName}
+											/>
+										)}
 									</dl>
 								</CardContent>
 							</Card>

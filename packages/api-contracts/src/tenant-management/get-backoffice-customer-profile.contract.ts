@@ -28,6 +28,7 @@ export const GetBackofficeCustomerProfileResponseSchema = z.object({
     employer: z.string().nullable(),
     instagram: z.string().nullable(),
     knowsExistingCustomer: z.boolean(),
+    knownCustomerName: z.string().nullable().default(null),
     city: z.string(),
     stateRegion: z.string(),
     country: z.string(),
