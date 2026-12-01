@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createBarrier, runConcurrently } from './concurrency';
+import { createBarrier, runConcurrently, unwrapFulfilled } from './concurrency';
 
 describe('createBarrier', () => {
   afterEach(() => {
@@ -55,6 +55,21 @@ describe('createBarrier', () => {
 
   it.each([0, -1, 1.5, Number.NaN])('rejects an invalid participant count of %s', (participantCount) => {
     expect(() => createBarrier(participantCount)).toThrow('Barrier participant count must be a positive integer');
+  });
+});
+
+describe('unwrapFulfilled', () => {
+  it('returns the fulfilled value', () => {
+    expect(unwrapFulfilled({ status: 'fulfilled', value: 'success' })).toBe('success');
+  });
+
+  it('throws the original rejection reason', async () => {
+    const reason = new Error('unexpected failure');
+    const results = runConcurrently([() => Promise.reject(reason), () => 'success']).then((outcomes) =>
+      outcomes.map(unwrapFulfilled),
+    );
+
+    await expect(results).rejects.toBe(reason);
   });
 });
 

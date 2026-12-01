@@ -22,17 +22,6 @@
   "apps/backend/src/core/temporal/zoned-date-time-parts.ts": [
     "513a5686b9625eb10b5f2b4c8986ede69fb29cc68b42316597119c0e72024693"
   ],
-  "apps/backend/src/core/utils/postgres-error.mapper.spec.ts": [
-    "4c34bac1dde7066303075ead66d77ff9b7381a9095dc4222f3e1e9f47b417871"
-  ],
-  "apps/backend/src/modules/asset-inventory/features/add-assets-to-equipment-type/add-assets-to-equipment-type.controller.spec.ts": [
-    "4c34bac1dde7066303075ead66d77ff9b7381a9095dc4222f3e1e9f47b417871",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
-  ],
-  "apps/backend/src/modules/asset-inventory/features/add-assets-to-equipment-type/add-assets-to-equipment-type.errors.spec.ts": [
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
-  ],
   "apps/backend/src/modules/catalog/features/get-rentable-item-detail/get-rentable-item-detail.handler.ts": [
     "b91f85b75e6f394090b7b7322b7ca03a26c811a5d9085433752154d2fff35248"
   ],
@@ -67,9 +56,6 @@
     "88bada301ad333ea06661034e107a1f3878c1c35bdeff95d94d3ba0d35d9a6e8",
     "decbf33c04246fb21c4f5c0382289b64d91f90acf10cb5527935244d135ad153"
   ],
-  "apps/backend/src/modules/offering-management/features/create-equipment/create-equipment.atomicity.integration-spec.ts": [
-    "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5"
-  ],
   "apps/backend/src/modules/offering-management/features/create-rental-offer-with-pricing/create-rental-offer-with-pricing.handler.ts": [
     "513a5686b9625eb10b5f2b4c8986ede69fb29cc68b42316597119c0e72024693",
     "513a5686b9625eb10b5f2b4c8986ede69fb29cc68b42316597119c0e72024693"
@@ -101,10 +87,6 @@
   "apps/backend/src/modules/rental-commitment/application/rental-proposal-resolver.service.ts": [
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38"
   ],
-  "apps/backend/src/modules/rental-commitment/asset-allocation/rental-asset-allocation.service.integration-spec.ts": [
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66"
-  ],
   "apps/backend/src/modules/rental-commitment/asset-allocation/rental-asset-allocation.service.ts": [
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38",
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38"
@@ -112,46 +94,8 @@
   "apps/backend/src/modules/rental-commitment/domain/asset-block.entity.ts": [
     "0c3aba81d4f869c6157e96398e9e20d1b52331fa4e7e5fda63a2d9948778e8ab"
   ],
-  "apps/backend/src/modules/rental-commitment/domain/assigned-asset.entity.spec.ts": [
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66"
-  ],
   "apps/backend/src/modules/rental-commitment/domain/assigned-asset.entity.ts": [
     "0c3aba81d4f869c6157e96398e9e20d1b52331fa4e7e5fda63a2d9948778e8ab"
-  ],
-  "apps/backend/src/modules/rental-commitment/domain/confirmed-package-demand-line-removal.spec.ts": [
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66"
-  ],
-  "apps/backend/src/modules/rental-commitment/domain/confirmed-rental-reschedule.spec.ts": [
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "52224ced1e3586e31cae9df6a0b53fa4d5c811d2a430b3e631ce6ef853aaa9c7"
-  ],
-  "apps/backend/src/modules/rental-commitment/domain/confirmed-selection-quantity-change.spec.ts": [
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66"
   ],
   "apps/backend/src/modules/rental-commitment/domain/ids/rental-demand-line-id.ts": [
     "0c3aba81d4f869c6157e96398e9e20d1b52331fa4e7e5fda63a2d9948778e8ab",
@@ -160,19 +104,6 @@
   "apps/backend/src/modules/rental-commitment/domain/ids/rental-selection-id.ts": [
     "0c3aba81d4f869c6157e96398e9e20d1b52331fa4e7e5fda63a2d9948778e8ab",
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38"
-  ],
-  "apps/backend/src/modules/rental-commitment/domain/rental-selection-and-demand-line.entity.spec.ts": [
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66"
-  ],
-  "apps/backend/src/modules/rental-commitment/domain/rental-temporal-assignments.spec.ts": [
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66"
   ],
   "apps/backend/src/modules/rental-commitment/domain/rental.aggregate.ts": [
     "0c3aba81d4f869c6157e96398e9e20d1b52331fa4e7e5fda63a2d9948778e8ab",
@@ -183,29 +114,11 @@
   "apps/backend/src/modules/rental-commitment/features/add-rental-selection/add-rental-selection.handler.ts": [
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38"
   ],
-  "apps/backend/src/modules/rental-commitment/features/add-rental-selection/add-rental-selection.integration-spec.ts": [
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
-  ],
-  "apps/backend/src/modules/rental-commitment/features/assign-rental-accessories/assign-rental-accessories.controller.spec.ts": [
-    "38ed9a879db102314daa5629548eb4fc9f20743640efc94d2e53914839adf231",
-    "4c34bac1dde7066303075ead66d77ff9b7381a9095dc4222f3e1e9f47b417871",
-    "4c34bac1dde7066303075ead66d77ff9b7381a9095dc4222f3e1e9f47b417871",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
-  ],
   "apps/backend/src/modules/rental-commitment/features/calculate-prospective-cart-cost/calculate-prospective-cart-cost.handler.ts": [
     "4e21f1d34c3374ecfedcf54f9e9b11f033a6350c02e98a9f1e7577b47cde5795"
   ],
-  "apps/backend/src/modules/rental-commitment/features/cancel-rental/cancel-rental.integration-spec.ts": [
-    "883d785f399baeae95df0fb38e8d8c2475843ffd5e125239999faf658b333f20",
-    "883d785f399baeae95df0fb38e8d8c2475843ffd5e125239999faf658b333f20"
-  ],
   "apps/backend/src/modules/rental-commitment/features/change-rental-selection-quantity/change-rental-selection-quantity.handler.ts": [
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38"
-  ],
-  "apps/backend/src/modules/rental-commitment/features/change-rental-selection-quantity/change-rental-selection-quantity.integration-spec.ts": [
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b"
   ],
   "apps/backend/src/modules/rental-commitment/features/confirm-rental/confirm-rental.handler.spec.ts": [
     "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
@@ -221,10 +134,6 @@
   "apps/backend/src/modules/rental-commitment/features/confirm-rental/confirm-rental.handler.ts": [
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38"
   ],
-  "apps/backend/src/modules/rental-commitment/features/confirm-rental/confirm-rental.integration-spec.ts": [
-    "883d785f399baeae95df0fb38e8d8c2475843ffd5e125239999faf658b333f20",
-    "883d785f399baeae95df0fb38e8d8c2475843ffd5e125239999faf658b333f20"
-  ],
   "apps/backend/src/modules/rental-commitment/features/create-confirmed-rental/create-confirmed-rental.controller.ts": [
     "513a5686b9625eb10b5f2b4c8986ede69fb29cc68b42316597119c0e72024693"
   ],
@@ -232,21 +141,8 @@
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38",
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38"
   ],
-  "apps/backend/src/modules/rental-commitment/features/create-confirmed-rental/create-confirmed-rental.integration-spec.ts": [
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b",
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b",
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
-    "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5",
-    "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5"
-  ],
   "apps/backend/src/modules/rental-commitment/features/create-draft-rental/create-draft-rental.controller.ts": [
     "513a5686b9625eb10b5f2b4c8986ede69fb29cc68b42316597119c0e72024693"
-  ],
-  "apps/backend/src/modules/rental-commitment/features/create-draft-rental/create-draft-rental.integration-spec.ts": [
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b"
   ],
   "apps/backend/src/modules/rental-commitment/features/get-rental-accessory-defaults/get-rental-accessory-defaults.handler.ts": [
     "88bada301ad333ea06661034e107a1f3878c1c35bdeff95d94d3ba0d35d9a6e8"
@@ -261,36 +157,8 @@
     "86640465734133c01bba9c7d413419887a373fe7bfa38e579aa2b480cff23d1c",
     "93ea223cc99635ce00cba043975344946218dbff01b8f1e9a2d0e789e43dfc76"
   ],
-  "apps/backend/src/modules/rental-commitment/features/remove-confirmed-package-demand-line/remove-confirmed-package-demand-line.controller.spec.ts": [
-    "4c34bac1dde7066303075ead66d77ff9b7381a9095dc4222f3e1e9f47b417871",
-    "4c34bac1dde7066303075ead66d77ff9b7381a9095dc4222f3e1e9f47b417871",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
-  ],
-  "apps/backend/src/modules/rental-commitment/features/remove-rental-selection/remove-rental-selection.integration-spec.ts": [
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b"
-  ],
   "apps/backend/src/modules/rental-commitment/features/replace-confirmed-rental-asset/replace-confirmed-rental-asset.controller.ts": [
     "897d57c9697418e227fd83643a73910e0af53093e95c5b4e717d3decab98df38"
-  ],
-  "apps/backend/src/modules/rental-commitment/features/replace-confirmed-rental-asset/replace-confirmed-rental-asset.integration-spec.ts": [
-    "883d785f399baeae95df0fb38e8d8c2475843ffd5e125239999faf658b333f20",
-    "883d785f399baeae95df0fb38e8d8c2475843ffd5e125239999faf658b333f20",
-    "883d785f399baeae95df0fb38e8d8c2475843ffd5e125239999faf658b333f20",
-    "883d785f399baeae95df0fb38e8d8c2475843ffd5e125239999faf658b333f20",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
-  ],
-  "apps/backend/src/modules/rental-commitment/features/restore-confirmed-package-demand-line/restore-confirmed-package-demand-line.controller.spec.ts": [
-    "4c34bac1dde7066303075ead66d77ff9b7381a9095dc4222f3e1e9f47b417871",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
   ],
   "apps/backend/src/modules/rental-commitment/features/restore-confirmed-package-demand-line/restore-confirmed-package-demand-line.handler.spec.ts": [
     "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
@@ -298,16 +166,6 @@
     "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
     "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5",
     "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5"
-  ],
-  "apps/backend/src/modules/rental-commitment/owner-split/rental-owner-split-calculator.spec.ts": [
-    "c116678f89553f132c079a423d5fdd9b5c002d24faee377aefb738dd0edbda47",
-    "c116678f89553f132c079a423d5fdd9b5c002d24faee377aefb738dd0edbda47",
-    "c116678f89553f132c079a423d5fdd9b5c002d24faee377aefb738dd0edbda47",
-    "c116678f89553f132c079a423d5fdd9b5c002d24faee377aefb738dd0edbda47"
-  ],
-  "apps/backend/src/modules/rental-commitment/persistence/rental.mapper.spec.ts": [
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66",
-    "39024be480f59eb1fc4fb9009740395c2e794f1a3b2f6b1937aa8aafc65d4d66"
   ],
   "apps/backend/src/modules/rental-commitment/persistence/rental.mapper.ts": [
     "513a5686b9625eb10b5f2b4c8986ede69fb29cc68b42316597119c0e72024693",
@@ -335,31 +193,6 @@
   ],
   "apps/backend/src/modules/tenant-management/auth/shared/audit/auth-audit.service.ts": [
     "88bada301ad333ea06661034e107a1f3878c1c35bdeff95d94d3ba0d35d9a6e8"
-  ],
-  "apps/backend/src/modules/tenant-management/authorization/tenant-authorization-http.enforcer.spec.ts": [
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
-  ],
-  "apps/backend/src/modules/tenant-management/authorization/tenant-authorization-role.provisioner.spec.ts": [
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
-  ],
-  "apps/backend/src/modules/tenant-management/authorization/tenant-authorization.decorators.spec.ts": [
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
-    "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5",
-    "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5"
-  ],
-  "apps/backend/src/modules/tenant-management/authorization/tenant-authorization.guard.spec.ts": [
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "67599ef689e24f43b8bef99b0064f09dd4457c40f2f6cc136a35641011567c38",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e",
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
-  ],
-  "apps/backend/src/modules/tenant-management/authorization/tenant-authorization.service.spec.ts": [
-    "f19c87d0b1095b6cbfb34427aabdb34978873cff67dcd20e5410e86a278c896e"
   ],
   "apps/backend/src/modules/tenant-management/customer/customer-identity-document-reference.ts": [
     "2937b901cf2e2d84564635a87d761d0869855ee312524c1e91284745b3ccd795"
@@ -390,22 +223,6 @@
   ],
   "apps/backend/src/scripts/upgrade-accepted-pricing-snapshot-v1-to-v2/upgrade-accepted-pricing-snapshot-v1-to-v2.ts": [
     "d018f8eac7b2f58f620b73495d8a775aaf52a2ca3b1bc6ac23fb42dd654492b1"
-  ],
-  "apps/backend/test/e2e/authenticated-tenant.e2e-spec.ts": [
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b",
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b",
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b",
-    "0da2a41b1929a66828e323faa189d30c87571317d2dba07ce880569ec1d2ba0b"
-  ],
-  "apps/backend/test/e2e/create-confirmed-rental.e2e-spec.ts": [
-    "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5"
-  ],
-  "apps/backend/test/e2e/create-draft-rental.e2e-spec.ts": [
-    "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5",
-    "fe31a66cf2300ef8d589ae1055e35e26e165ba65527a00a751d8afdce3ad2ac5"
-  ],
-  "apps/backend/test/e2e/replace-confirmed-rental-asset.e2e-spec.ts": [
-    "b44160d0b3da0ce8b5e3f7b6c67e4c8b368cf9f2600ddbb3f1ef5141d5b0d8b5"
   ],
   "apps/backend/test/support/concurrency.ts": [
     "650ce4fbd2faca8a2679f3ffaf593fa97d2cefc21fac83566f8708e8488aa699"

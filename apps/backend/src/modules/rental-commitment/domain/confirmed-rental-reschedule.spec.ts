@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AssetBlock, AssetBlockId } from './asset-block.entity';
-import { AssignedAsset, AssignedAssetId } from './assigned-asset.entity';
+import { rentalCommitmentFixtureIds } from '../../../../test/support/fixtures/rental-commitment-ids.fixture';
+import { AssetBlock } from './asset-block.entity';
+import { AssignedAsset } from './assigned-asset.entity';
 import { deriveConfirmedAssetBlockPeriod } from './confirmed-asset-block-period';
 import {
   RentalCannotBeEditedFromStatusError,
@@ -12,7 +13,6 @@ import { RentalDemandLineId } from './ids/rental-demand-line-id';
 import { RentalSelectionId } from './ids/rental-selection-id';
 import { AssetBlockType, FulfillmentMethod, RentalStatus, RentableItemKind } from './rental-status';
 import { Rental } from './rental.aggregate';
-import { AssetId, EquipmentTypeId, RentalId } from './types/rental-commitment-ids';
 import { AssignedAssetOwnershipSnapshot } from './value-objects/assigned-asset-ownership-snapshot.value-object';
 import { RentalPeriod } from './value-objects/rental-period.value-object';
 
@@ -89,10 +89,38 @@ const acceptedDelivery = {
   transportReservationMinutes: 45,
 } as const;
 
+const fixtureIds = {
+  rental: rentalCommitmentFixtureIds.rental('rental-1'),
+  selection: RentalSelectionId.from('selection-1'),
+  demandLine: RentalDemandLineId.from('demand-1'),
+  equipmentType: rentalCommitmentFixtureIds.equipmentType('equipment-1'),
+  current: {
+    assignment: rentalCommitmentFixtureIds.assignedAsset('assignment-current'),
+    asset: rentalCommitmentFixtureIds.asset('asset-current'),
+  },
+  historicalUnreleased: {
+    assignment: rentalCommitmentFixtureIds.assignedAsset('assignment-history-unreleased'),
+    asset: rentalCommitmentFixtureIds.asset('asset-history-unreleased'),
+    block: rentalCommitmentFixtureIds.assetBlock('block-history-unreleased'),
+  },
+  historicalReleased: {
+    assignment: rentalCommitmentFixtureIds.assignedAsset('assignment-history-released'),
+    asset: rentalCommitmentFixtureIds.asset('asset-history-released'),
+    block: rentalCommitmentFixtureIds.assetBlock('block-history-released'),
+  },
+  accessoryActive: {
+    asset: rentalCommitmentFixtureIds.asset('accessory-active'),
+    block: rentalCommitmentFixtureIds.assetBlock('block-accessory-active'),
+  },
+  accessoryReleased: {
+    asset: rentalCommitmentFixtureIds.asset('accessory-released'),
+    block: rentalCommitmentFixtureIds.assetBlock('block-accessory-released'),
+  },
+};
+
 function createConfirmed(fulfillmentMethod: FulfillmentMethod = FulfillmentMethod.Pickup): Rental {
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   return Rental.createConfirmed({
-    id: 'rental-1' as RentalId,
+    id: fixtureIds.rental,
     tenantId: 'tenant-1',
     rentalNumber: 7,
     branchId: 'branch-1',
@@ -117,7 +145,7 @@ function createConfirmed(fulfillmentMethod: FulfillmentMethod = FulfillmentMetho
     confirmedPriceSnapshot,
     selections: [
       {
-        id: 'selection-1' as RentalSelectionId,
+        id: fixtureIds.selection,
         rentalOfferId: 'offer-1',
         rentableItemId: 'item-1',
         rentableItemNameSnapshot: 'Camera',
@@ -127,18 +155,18 @@ function createConfirmed(fulfillmentMethod: FulfillmentMethod = FulfillmentMetho
     ],
     demandLines: [
       {
-        id: 'demand-1' as RentalDemandLineId,
-        rentalSelectionId: 'selection-1' as RentalSelectionId,
-        equipmentTypeId: 'equipment-1' as EquipmentTypeId,
+        id: fixtureIds.demandLine,
+        rentalSelectionId: fixtureIds.selection,
+        equipmentTypeId: fixtureIds.equipmentType,
         equipmentTypeNameSnapshot: 'Camera',
         quantity: 1,
       },
     ],
     assignedAssets: [
       {
-        id: 'assignment-current' as AssignedAssetId,
-        rentalDemandLineId: 'demand-1' as RentalDemandLineId,
-        assetId: 'asset-current' as AssetId,
+        id: fixtureIds.current.assignment,
+        rentalDemandLineId: fixtureIds.demandLine,
+        assetId: fixtureIds.current.asset,
         ownershipSnapshot: tenantOwnership,
         createdAt: new Date('2029-12-20T10:00:00.000Z'),
       },
@@ -151,25 +179,23 @@ function withHistoryAndAccessoryBlocks(fulfillmentMethod: FulfillmentMethod): Re
   const seed = createConfirmed(fulfillmentMethod);
   const closedAt = new Date('2030-01-10T12:00:00.000Z');
   const historicalStart = new Date('2030-01-10T11:00:00.000Z');
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const closedUnreleased = AssignedAsset.reconstitute({
-    id: 'assignment-history-unreleased' as AssignedAssetId,
+    id: fixtureIds.historicalUnreleased.assignment,
     tenantId: seed.tenantId,
     rentalId: seed.id,
-    rentalDemandLineId: 'demand-1' as RentalDemandLineId,
-    assetId: 'asset-history-unreleased' as AssetId,
+    rentalDemandLineId: fixtureIds.demandLine,
+    assetId: fixtureIds.historicalUnreleased.asset,
     ownershipSnapshot: tenantOwnership,
     effectiveFrom: historicalStart,
     effectiveUntil: closedAt,
     createdAt: new Date('2029-12-18T10:00:00.000Z'),
   });
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const closedReleased = AssignedAsset.reconstitute({
-    id: 'assignment-history-released' as AssignedAssetId,
+    id: fixtureIds.historicalReleased.assignment,
     tenantId: seed.tenantId,
     rentalId: seed.id,
-    rentalDemandLineId: 'demand-1' as RentalDemandLineId,
-    assetId: 'asset-history-released' as AssetId,
+    rentalDemandLineId: fixtureIds.demandLine,
+    assetId: fixtureIds.historicalReleased.asset,
     ownershipSnapshot: tenantOwnership,
     effectiveFrom: historicalStart,
     effectiveUntil: closedAt,
@@ -182,18 +208,16 @@ function withHistoryAndAccessoryBlocks(fulfillmentMethod: FulfillmentMethod): Re
     acceptedAfterBufferMinutes: buffer.afterBufferMinutes,
     acceptedDelivery: seed.acceptedDelivery,
   });
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const historicalUnreleasedBlock = AssetBlock.create({
-    id: 'block-history-unreleased' as AssetBlockId,
+    id: fixtureIds.historicalUnreleased.block,
     tenantId: seed.tenantId,
     rentalId: seed.id,
     assetId: closedUnreleased.assetId,
     period: historicalPeriod,
     blockType: AssetBlockType.Equipment,
   })._unsafeUnwrap();
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const historicalReleasedBlock = AssetBlock.create({
-    id: 'block-history-released' as AssetBlockId,
+    id: fixtureIds.historicalReleased.block,
     tenantId: seed.tenantId,
     rentalId: seed.id,
     assetId: closedReleased.assetId,
@@ -201,21 +225,19 @@ function withHistoryAndAccessoryBlocks(fulfillmentMethod: FulfillmentMethod): Re
     blockType: AssetBlockType.Equipment,
     releasedAt: closedAt,
   })._unsafeUnwrap();
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const accessoryActive = AssetBlock.create({
-    id: 'block-accessory-active' as AssetBlockId,
+    id: fixtureIds.accessoryActive.block,
     tenantId: seed.tenantId,
     rentalId: seed.id,
-    assetId: 'accessory-active' as AssetId,
+    assetId: fixtureIds.accessoryActive.asset,
     period: seed.assetBlocks[0].period,
     blockType: AssetBlockType.Accessory,
   })._unsafeUnwrap();
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const accessoryReleased = AssetBlock.create({
-    id: 'block-accessory-released' as AssetBlockId,
+    id: fixtureIds.accessoryReleased.block,
     tenantId: seed.tenantId,
     rentalId: seed.id,
-    assetId: 'accessory-released' as AssetId,
+    assetId: fixtureIds.accessoryReleased.asset,
     period: seed.assetBlocks[0].period,
     blockType: AssetBlockType.Accessory,
     releasedAt: operationTime,
@@ -373,7 +395,6 @@ describe('Rental rescheduleConfirmedPeriod', () => {
     const currentAssignment = rental.currentAssignedAssets[0];
     const currentEquipmentBlock = rental.assetBlocks.find((block) => block.id === rental.assetBlocks[0].id)!;
     const currentAccessoryBlock = rental.assetBlocks.find((block) => block.id === 'block-accessory-active')!;
-    // Preserve historical participation inside both the original and proposed rental periods.
     const period = new RentalPeriod(new Date('2030-01-09T10:00:00.000Z'), new Date('2030-01-14T18:00:00.000Z'));
     const expectedBlockPeriod = deriveConfirmedAssetBlockPeriod({
       participationPeriod: period,

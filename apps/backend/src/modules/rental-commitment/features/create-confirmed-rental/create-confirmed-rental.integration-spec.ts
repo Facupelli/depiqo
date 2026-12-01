@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -15,7 +15,7 @@ import { AddressGeocoder } from 'src/modules/shared/geocoding/address-geocoder.p
 import { createRentalCommitmentIntegrationContext } from '../../../../../test/support/integration-contexts/rental-commitment';
 import { useIntegrationTestContext } from '../../../../../test/support/integration-test-context';
 import { createTestFixtures, TestFixtures } from '../../../../../test/support/fixtures';
-import { runConcurrently } from '../../../../../test/support/concurrency';
+import { runConcurrently, unwrapFulfilled } from '../../../../../test/support/concurrency';
 import {
   FakeAddressGeocoder,
   FakeRoadRouteDistanceProvider,
@@ -510,14 +510,15 @@ describe('CreateConfirmedRental integration', () => {
         providerPlaceId: deliveryLocationId,
       }),
     );
-    expect(state.rental.deliverySnapshot).toEqual(
+    const { deliverySnapshot, priceSnapshot, acceptedCustomerTotal } = state.rental;
+    expect(deliverySnapshot).toEqual(
       expect.objectContaining({
         schema: 'v2.accepted-delivery',
         distanceMeters: deliveryRouteDistanceMeters,
         deliveryTotal: '50',
       }),
     );
-    expect(state.rental.priceSnapshot).toEqual(
+    expect(priceSnapshot).toEqual(
       expect.objectContaining({
         schema: 'v2.rental-price-snapshot',
         version: 3,
@@ -526,15 +527,16 @@ describe('CreateConfirmedRental integration', () => {
       }),
     );
     expect(state.rental.confirmedAt).not.toBeNull();
-    expect(state.rental.acceptedCustomerTotal?.toString()).toBe('150');
+    assert(acceptedCustomerTotal !== null, 'Expected a persisted customer total');
+    expect(acceptedCustomerTotal.toString()).toBe('150');
 
-    // SAFETY: The preceding test setup and assertions establish this value shape before the test inspects it.
-    // SAFETY: The fixture or preceding response assertions establish this object shape before these fields are inspected.
-    const pricingTotal = (state.rental.priceSnapshot as Prisma.JsonObject).total as string;
-    // SAFETY: The preceding test setup and assertions establish this value shape before the test inspects it.
-    // SAFETY: The fixture or preceding response assertions establish this object shape before these fields are inspected.
-    const deliveryTotal = (state.rental.deliverySnapshot as Prisma.JsonObject).deliveryTotal as string;
-    expect(new Decimal(pricingTotal).plus(deliveryTotal).equals(state.rental.acceptedCustomerTotal!)).toBe(true);
+    assert(priceSnapshot !== null && typeof priceSnapshot === 'object' && 'total' in priceSnapshot);
+    assert(deliverySnapshot !== null && typeof deliverySnapshot === 'object' && 'deliveryTotal' in deliverySnapshot);
+    const { total: pricingTotal } = priceSnapshot;
+    const { deliveryTotal } = deliverySnapshot;
+    assert(typeof pricingTotal === 'string');
+    assert(typeof deliveryTotal === 'string');
+    expect(new Decimal(pricingTotal).plus(deliveryTotal).equals(acceptedCustomerTotal)).toBe(true);
   });
 
   it('maps authoritative Catalog availability outcomes without writing', async () => {
@@ -621,11 +623,7 @@ describe('CreateConfirmedRental integration', () => {
       () => create({ ...setup, selectedOffers: [{ rentalOfferId: catalog.offer.id, quantity: 1 }] }),
       () => create({ ...setup, selectedOffers: [{ rentalOfferId: catalog.offer.id, quantity: 1 }] }),
     ]);
-    expect(outcomes.every((outcome) => outcome.status === 'fulfilled')).toBe(true);
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    const results = outcomes.map(
-      (outcome) => (outcome as PromiseFulfilledResult<CreateConfirmedRentalServiceResult>).value,
-    );
+    const results = outcomes.map(unwrapFulfilled);
     expect(results.filter((result) => result.isOk())).toHaveLength(1);
     expect(
       results.filter(
@@ -654,16 +652,21 @@ describe('CreateConfirmedRental integration', () => {
       demands: [{ equipmentTypeId: catalog.equipmentTypes[0].id }],
     });
 
-    const outcomes = await runConcurrently<CreateConfirmedRentalServiceResult | ConfirmRentalResult>([
-      () => create({ ...setup, selectedOffers: [{ rentalOfferId: catalog.offer.id, quantity: 1 }] }),
-      () => commandBus.execute(new ConfirmRentalCommand(setup.tenantId, draft.rentalId, draft.version)),
+    const outcomes = await runConcurrently<string[]>([
+      async () => {
+        const result = await create({ ...setup, selectedOffers: [{ rentalOfferId: catalog.offer.id, quantity: 1 }] });
+        return result.isOk() ? [result.value.rentalId] : [];
+      },
+      async () => {
+        await commandBus.execute<ConfirmRentalCommand, ConfirmRentalResult>(
+          new ConfirmRentalCommand(setup.tenantId, draft.rentalId, draft.version),
+        );
+        return [draft.rentalId];
+      },
     ]);
-    expect(outcomes.every((outcome) => outcome.status === 'fulfilled')).toBe(true);
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    const directOutcome = outcomes[0] as PromiseFulfilledResult<CreateConfirmedRentalServiceResult>;
-    const directRentalIds = directOutcome.value.isOk() ? [directOutcome.value.value.rentalId] : [];
+    const rentalIds = outcomes.flatMap(unwrapFulfilled);
     const states = await prisma.client.v2Rental.findMany({
-      where: { id: { in: [draft.rentalId, ...directRentalIds] } },
+      where: { id: { in: rentalIds } },
       include: { selections: true, demandLines: true, assignedAssets: true, ownerSplits: true },
     });
     expect(states.filter((rental) => rental.status === 'CONFIRMED')).toHaveLength(1);
@@ -745,17 +748,14 @@ describe('CreateConfirmedRental integration', () => {
 
       const outcomes = await runConcurrently([() => create(input), () => create(input)]);
 
-      expect(outcomes.every((outcome) => outcome.status === 'fulfilled')).toBe(true);
-      // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-      const results = outcomes.map(
-        (outcome) => (outcome as PromiseFulfilledResult<CreateConfirmedRentalServiceResult>).value,
-      );
-      expect(results.filter((result) => result.isOk())).toHaveLength(2);
-      if (results.some((result) => result.isErr())) return;
-      // SAFETY: The fixture or preceding response assertions establish this object shape before these fields are inspected.
-      const [rentalId, otherRentalId] = results.map(
-        (result) => (result as { value: { rentalId: string } }).value.rentalId,
-      );
+      expect(outcomes).toHaveLength(2);
+      const [rentalId, otherRentalId] = outcomes.map((outcome) => {
+        const result = unwrapFulfilled(outcome);
+        if (result.isErr()) {
+          throw new Error(`Expected concurrent create to succeed, got ${result.error.code}`, { cause: result.error });
+        }
+        return result.value.rentalId;
+      });
       expect(otherRentalId).toBe(rentalId);
       expect(await commitmentCounts(setup)).toEqual({
         rentals: 1,

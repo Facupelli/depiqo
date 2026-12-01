@@ -20,7 +20,7 @@ describe('CreateEquipment atomicity integration', () => {
   let prisma: PrismaService;
   let fixtures: TestFixtures;
   let handler: CreateEquipmentHandler;
-  let publishSpy: MockInstance;
+  let publishSpy: MockInstance<IntegrationEventPublisher['publish']>;
   let validateEquipmentTypeReferences: Mock;
 
   useIntegrationTestContext(async () => {
@@ -129,8 +129,7 @@ describe('CreateEquipment atomicity integration', () => {
     ).resolves.toBe(result.value.standaloneRental.rentalOfferIds.length);
 
     expect(publishSpy).toHaveBeenCalledTimes(1);
-    // SAFETY: The preceding test setup and assertions establish this value shape before the test inspects it.
-    const publishedEvents = publishSpy.mock.calls[0][0] as readonly unknown[];
+    const [publishedEvents] = publishSpy.mock.calls[0];
     const assetCreatedEvents = publishedEvents.filter((event) => event instanceof AssetCreatedIntegrationEvent);
     expect(assetCreatedEvents).toHaveLength(1);
   });

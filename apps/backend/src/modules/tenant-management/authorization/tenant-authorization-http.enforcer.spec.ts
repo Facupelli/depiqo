@@ -1,21 +1,17 @@
-import { describe, expect, it, vi, type Mocked } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ForbiddenException, InternalServerErrorException } from '@nestjs/common';
 import { TenantPermission } from '@repo/api-contracts';
 import { err, ok } from 'neverthrow';
 
 import { LogContext, type RequestLogContext } from 'src/core/logger/log-context';
-import { AUTH_ACTOR_TYPES, type AuthActor } from 'src/modules/tenant-management/auth/shared/auth.types';
+import { createTenantCustomerActorFixture } from '../../../../test/support/fixtures/tenant-customer-actor.fixture';
+import { createTenantUserActorFixture } from '../../../../test/support/fixtures/tenant-user-actor.fixture';
+import { mockTenantAuthorization } from '../../../../test/support/mock-tenant-authorization';
 
 import { TenantAuthorizationHttpEnforcer } from './tenant-authorization-http.enforcer';
-import { TenantAuthorization } from './tenant-authorization.public-api';
 
 describe('TenantAuthorizationHttpEnforcer', () => {
-  // SAFETY: This fixture supplies every field read by the unit under test; omitted members are outside this test path.
-  const tenantUser = {
-    actorType: AUTH_ACTOR_TYPES.TENANT_USER,
-    id: 'user-1',
-    tenantId: 'tenant-1',
-  } as AuthActor;
+  const tenantUser = createTenantUserActorFixture({ id: 'user-1', tenantId: 'tenant-1' });
 
   function inLogContext(action: () => Promise<void>) {
     const context: RequestLogContext = {
@@ -34,13 +30,7 @@ describe('TenantAuthorizationHttpEnforcer', () => {
   }
 
   function fixture() {
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    const tenantAuthorization = {
-      getEffectivePermissions: vi.fn(),
-      hasPermission: vi.fn(),
-      hasAnyPermission: vi.fn(),
-      hasAllPermissions: vi.fn(),
-    } as Mocked<TenantAuthorization>;
+    const tenantAuthorization = mockTenantAuthorization();
 
     return {
       tenantAuthorization,
@@ -120,12 +110,7 @@ describe('TenantAuthorizationHttpEnforcer', () => {
 
   it('rejects a non-tenant-user actor with 403 without evaluating permissions', async () => {
     const test = fixture();
-    // SAFETY: This fixture supplies every field read by the unit under test; omitted members are outside this test path.
-    const customer = {
-      actorType: AUTH_ACTOR_TYPES.TENANT_CUSTOMER,
-      id: 'customer-1',
-      tenantId: 'tenant-1',
-    } as AuthActor;
+    const customer = createTenantCustomerActorFixture({ id: 'customer-1', tenantId: 'tenant-1' });
 
     await expect(test.enforcer.requirePermission(customer, TenantPermission.ProductsRead)).rejects.toBeInstanceOf(
       ForbiddenException,
@@ -163,15 +148,12 @@ describe('TenantAuthorizationHttpEnforcer', () => {
   it('derives the authorization subject only from authenticated actor IDs', async () => {
     const test = fixture();
     test.tenantAuthorization.hasPermission.mockResolvedValue(ok(true));
-    // SAFETY: This fixture supplies every field read by the unit under test; omitted members are outside this test path.
     const actor = {
-      actorType: AUTH_ACTOR_TYPES.TENANT_USER,
-      id: 'trusted-user',
-      tenantId: 'trusted-tenant',
+      ...createTenantUserActorFixture({ id: 'trusted-user', tenantId: 'trusted-tenant' }),
       get role(): never {
         throw new Error('legacy role was read');
       },
-    } as AuthActor;
+    };
 
     await test.enforcer.requirePermission(actor, TenantPermission.ProductsRead);
 

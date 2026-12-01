@@ -109,6 +109,11 @@ export async function runConcurrently<T>(
   return Promise.allSettled(tasks);
 }
 
+export function unwrapFulfilled<T>(outcome: PromiseSettledResult<T>): T {
+  if (outcome.status === 'rejected') throw outcome.reason;
+  return outcome.value;
+}
+
 function toBarrierAbortError(reason: Error | undefined): Error {
   return reason ?? new Error('Concurrency barrier aborted.');
 }

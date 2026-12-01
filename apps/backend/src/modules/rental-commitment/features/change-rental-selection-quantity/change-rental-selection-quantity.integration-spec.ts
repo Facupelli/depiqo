@@ -116,10 +116,7 @@ describe('ChangeRentalSelectionQuantity integration', () => {
       expect(period.start).toEqual(assignment.effectiveFrom);
       expect(period.end).toEqual(new Date(after.rental.periodEnd.getTime() + 15 * 60_000));
     }
-    // SAFETY: The fixture or preceding response assertions establish this object shape before these fields are inspected.
-    expect(
-      (after.rental.priceSnapshot as { final: { lines: Array<{ quantity: number }> } }).final.lines[0].quantity,
-    ).toBe(3);
+    expect(after.rental.priceSnapshot).toHaveProperty('final.lines[0].quantity', 3);
     expect(await fixtures.accessoryState(setup.rental.rentalId)).toEqual(accessoryBefore);
     expect(events).toHaveLength(1);
     expect(events[0].occurredAt).toEqual(additions[0].effectiveFrom);

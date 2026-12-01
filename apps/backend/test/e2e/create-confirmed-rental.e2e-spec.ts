@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 
 import { randomUUID } from 'node:crypto';
 
@@ -110,13 +110,14 @@ describe('POST /rental-commitments/confirmed-rentals', () => {
 
     const response = await post(client).send(body(setup)).expect(201);
     expect(response.body).toEqual({ data: { rentalNumber: expect.any(Number) } });
-    expect(response.body.data.rentalNumber).toBeGreaterThan(0);
+    const rentalNumber: unknown = response.body?.data?.rentalNumber;
+    assert(typeof rentalNumber === 'number', 'Expected a rental number in the response');
+    expect(rentalNumber).toBeGreaterThan(0);
 
-    // SAFETY: The preceding test setup and assertions establish this value shape before the test inspects it.
     const rental = await prisma.client.v2Rental.findFirstOrThrow({
       where: {
         tenantId: setup.tenant.id,
-        rentalNumber: response.body.data.rentalNumber as number,
+        rentalNumber,
       },
       include: { selections: true, demandLines: true, assignedAssets: true, ownerSplits: true },
     });

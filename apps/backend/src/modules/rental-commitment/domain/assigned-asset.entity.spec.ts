@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { AssignedAsset, AssignedAssetId } from './assigned-asset.entity';
+import { rentalCommitmentFixtureIds } from '../../../../test/support/fixtures/rental-commitment-ids.fixture';
+import { AssignedAsset } from './assigned-asset.entity';
 import { RentalDemandLineId } from './ids/rental-demand-line-id';
-import { AssetId } from './types/rental-commitment-ids';
 import { AssignedAssetOwnershipSnapshot } from './value-objects/assigned-asset-ownership-snapshot.value-object';
 import { OwnerContractBasis } from './value-objects/owner-contract-snapshot.value-object';
 
 describe('AssignedAsset', () => {
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
+  const fixtureIds = {
+    assignment: rentalCommitmentFixtureIds.assignedAsset('assignment-1'),
+    asset: rentalCommitmentFixtureIds.asset('asset-1'),
+  };
   const baseProps = {
     tenantId: 'tenant-1',
     rentalId: 'rental-1',
-    rentalDemandLineId: 'demand-1' as RentalDemandLineId,
-    assetId: 'asset-1' as AssetId,
+    rentalDemandLineId: RentalDemandLineId.from('demand-1'),
+    assetId: fixtureIds.asset,
     ownershipSnapshot: AssignedAssetOwnershipSnapshot.create({ kind: 'TENANT_OWNED' })._unsafeUnwrap(),
     effectiveFrom: new Date('2026-08-25T10:00:00.000Z'),
   };
@@ -59,10 +62,9 @@ describe('AssignedAsset', () => {
 
   it('returns an identity-preserving copy when moving effectiveFrom', () => {
     const createdAt = new Date('2026-08-20T09:00:00.000Z');
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     const assignment = AssignedAsset.reconstitute({
       ...baseProps,
-      id: 'assignment-1' as AssignedAssetId,
+      id: fixtureIds.assignment,
       createdAt,
     });
     const newEffectiveFrom = new Date('2026-08-26T10:00:00.000Z');
@@ -85,10 +87,9 @@ describe('AssignedAsset', () => {
   it('preserves identity, temporal fields, and createdAt during reconstitution', () => {
     const createdAt = new Date('2026-08-20T09:00:00.000Z');
     const effectiveUntil = new Date('2026-08-25T11:00:00.000Z');
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     const assignment = AssignedAsset.reconstitute({
       ...baseProps,
-      id: 'assignment-1' as AssignedAssetId,
+      id: fixtureIds.assignment,
       effectiveUntil,
       createdAt,
     });

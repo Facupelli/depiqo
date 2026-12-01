@@ -504,19 +504,15 @@ describe('CreateDraftRental integration', () => {
     });
     expect(result.isOk()).toBe(true);
     if (result.isOk()) {
-      // SAFETY: The fixture or preceding response assertions establish this object shape before these fields are inspected.
-      const snapshot = (await state(result.value.rentalId)).rental.priceSnapshot as {
-        final: { total: string };
-        manualPricingAdjustment: { targetTotal: string; setByTenantUserId: string; reason?: string };
-      };
-      expect(snapshot.final.total).toBe('125.00');
-      expect(snapshot.manualPricingAdjustment).toEqual(
-        expect.objectContaining({
+      const snapshot = (await state(result.value.rentalId)).rental.priceSnapshot;
+      expect(snapshot).toMatchObject({
+        final: { total: '125.00' },
+        manualPricingAdjustment: {
           targetTotal: '125.00',
           setByTenantUserId: setup.tenantUserId,
           reason: 'Approved quote',
-        }),
-      );
+        },
+      });
     }
   });
 

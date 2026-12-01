@@ -12,7 +12,7 @@ import { RentalConfirmedIntegrationEvent } from 'src/modules/rental-commitment/p
 import { createRentalCommitmentIntegrationContext } from '../../../../../test/support/integration-contexts/rental-commitment';
 import { useIntegrationTestContext } from '../../../../../test/support/integration-test-context';
 import { createTestFixtures, TestFixtures } from '../../../../../test/support/fixtures';
-import { createBarrier, runConcurrently } from '../../../../../test/support/concurrency';
+import { createBarrier, runConcurrently, unwrapFulfilled } from '../../../../../test/support/concurrency';
 import { oneMillisecondAfter, oneMillisecondBefore, utcDate } from '../../../../../test/support/time';
 
 import { RentalRepository } from '../../persistence/rental.repository';
@@ -529,12 +529,7 @@ describe('ConfirmRental integration', () => {
       () => confirm(first.tenant.id, first.rental.rentalId, first.rental.version),
       () => confirm(first.tenant.id, second.rentalId, second.version),
     ]);
-    const rejectedOutcome = outcomes.find((outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected');
-    if (rejectedOutcome) throw rejectedOutcome.reason;
-
-    expect(outcomes.every((outcome) => outcome.status === 'fulfilled')).toBe(true);
-    // SAFETY: The preceding status assertion establishes that this Promise.allSettled result is fulfilled before its value is inspected.
-    const results = outcomes.map((outcome) => (outcome as PromiseFulfilledResult<ConfirmRentalResult>).value);
+    const results = outcomes.map(unwrapFulfilled);
     expect(results.filter((result) => result.isOk())).toHaveLength(1);
     expect(
       results.filter(
@@ -575,9 +570,7 @@ describe('ConfirmRental integration', () => {
         () => confirm(scenario.tenant.id, scenario.rental.rentalId, scenario.rental.version),
         () => confirm(scenario.tenant.id, scenario.rental.rentalId, scenario.rental.version),
       ]);
-      expect(outcomes.every((outcome) => outcome.status === 'fulfilled')).toBe(true);
-      // SAFETY: The preceding status assertion establishes that this Promise.allSettled result is fulfilled before its value is inspected.
-      const results = outcomes.map((outcome) => (outcome as PromiseFulfilledResult<ConfirmRentalResult>).value);
+      const results = outcomes.map(unwrapFulfilled);
       expect(results.filter((result) => result.isOk())).toHaveLength(1);
       expect(
         results.filter((result) => result.isErr() && result.error.code === 'rental_commitment.rental_version_conflict'),
