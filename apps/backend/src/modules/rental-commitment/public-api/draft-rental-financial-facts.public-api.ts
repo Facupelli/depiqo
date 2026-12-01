@@ -8,6 +8,7 @@ export interface GetDraftRentalFinancialFactsInput {
 export interface DraftRentalFinancialFactsResult {
   rentalVersion: number;
   equipmentAndInsuranceAmount: string;
+  insuranceSelected: boolean;
   deliveryCharge: string | null;
   deliveryArrangement: 'ROUTED' | 'STAFF_ARRANGED' | null;
   customerTotal: string;

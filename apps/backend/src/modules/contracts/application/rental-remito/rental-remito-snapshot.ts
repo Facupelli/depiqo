@@ -39,6 +39,7 @@ export type RentalRemitoSnapshot = {
   } | null;
   pricing: {
     agreedPrice: string;
+    breakdown?: RentalRemitoPdfData['document']['pricing']['breakdown'];
     jornadas: number;
   };
   equipmentLines: RentalRemitoPdfData['equipmentLines'];
@@ -72,7 +73,8 @@ export function toRentalRemitoSnapshot(
     customer: source.customer,
     tenantSigner: source.contractSigner,
     pricing: {
-      agreedPrice: pdfData.document.agreedPrice,
+      agreedPrice: pdfData.document.pricing.total,
+      breakdown: pdfData.document.pricing.breakdown,
       jornadas: pdfData.document.jornadas,
     },
     equipmentLines: pdfData.equipmentLines,

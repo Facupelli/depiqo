@@ -1,4 +1,4 @@
-import { AcceptedRentalPricing } from 'src/modules/rental-commitment/public-api/accepted-rental-pricing-facts.public-api';
+import type { RentalDocumentPricing } from './rental-remito-pdf-data';
 
 export function formatLocalDate(date: Date, timezone: string): string {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -30,16 +30,23 @@ export function formatSignedTimestamp(date: Date, timezone: string): string {
   return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}:${get('second')}`;
 }
 
-export function formatAcceptedPricingForRentalRemito(pricing: AcceptedRentalPricing): string {
-  return formatCurrency(Number(pricing.total.amount), pricing.total.currency);
-}
-
-export function formatAcceptedCustomerTotalForRentalRemito(amount: string, currency: string): string {
-  return formatCurrency(Number(amount), currency);
-}
-
-export function formatProposedRentalBudgetAmount(amount: string, currency: string): string {
-  return formatCurrency(Number(amount), currency);
+export function formatRentalDocumentPricing(input: {
+  equipmentAndInsurance: string;
+  deliveryCharge: string | null;
+  customerTotal: string;
+  currency: string;
+}): RentalDocumentPricing {
+  const formatAmount = (amount: string) => formatCurrency(Number(amount), input.currency);
+  return {
+    total: formatAmount(input.customerTotal),
+    breakdown:
+      input.deliveryCharge === null
+        ? null
+        : {
+            equipmentAndInsurance: formatAmount(input.equipmentAndInsurance),
+            delivery: formatAmount(input.deliveryCharge),
+          },
+  };
 }
 
 function formatCurrency(amount: number, currency: string): string {

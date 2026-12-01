@@ -58,6 +58,7 @@ export class DraftRentalFinancialFactsService extends DraftRentalFinancialFacts 
     return ok({
       rentalVersion: rental.version,
       equipmentAndInsuranceAmount: total.amount,
+      insuranceSelected: pricing.value.snapshot.insurance.applied,
       deliveryCharge,
       deliveryArrangement,
       customerTotal: new Decimal(total.amount).plus(deliveryCharge ?? '0').toString(),

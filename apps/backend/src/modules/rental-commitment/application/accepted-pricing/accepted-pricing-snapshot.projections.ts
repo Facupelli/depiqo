@@ -31,7 +31,7 @@ export function toRentalDetailPricing(snapshot: AcceptedRentalPricingSnapshot): 
 
 export function toAcceptedRentalPricingFacts(
   snapshot: AcceptedRentalPricingSnapshot,
-): Omit<AcceptedRentalPricing, 'acceptedCustomerTotal'> {
+): Pick<AcceptedRentalPricing, 'total' | 'chargedUnits' | 'billingUnit'> {
   return {
     total: { amount: snapshot.total, currency: snapshot.final.currency },
     chargedUnits: snapshot.final.chargedDays,

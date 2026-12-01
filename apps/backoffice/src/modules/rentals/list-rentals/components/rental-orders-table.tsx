@@ -279,7 +279,7 @@ function RentalTotal({ price }: { price: ParsedRentalListItem["price"] }) {
 
 	const charges = [
 		price.includesInsurance ? "seguro" : null,
-		price.includesDelivery ? "entrega/retiro" : null,
+		price.includesDelivery ? "delivery" : null,
 	].filter(Boolean);
 
 	return (

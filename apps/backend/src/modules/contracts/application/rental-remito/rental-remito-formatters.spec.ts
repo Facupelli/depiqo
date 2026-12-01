@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  formatAcceptedCustomerTotalForRentalRemito,
-  formatAcceptedPricingForRentalRemito,
-  formatProposedRentalBudgetAmount,
-} from './rental-remito-formatters';
+import { formatRentalDocumentPricing } from './rental-remito-formatters';
 
 const normalizeSpaces = (value: string) => value.replace(/\u00a0/g, ' ');
 
@@ -14,17 +10,14 @@ describe('Rental document monetary precision', () => {
     ['57', '57,00 €'],
     ['56.01', '56,01 €'],
   ])('preserves cents for EUR %s in remitos and budgets', (amount, expected) => {
-    expect(normalizeSpaces(formatAcceptedCustomerTotalForRentalRemito(amount, 'EUR'))).toBe(expected);
-    expect(
-      normalizeSpaces(
-        formatAcceptedPricingForRentalRemito({
-          total: { amount, currency: 'EUR' },
-          acceptedCustomerTotal: amount,
-          chargedUnits: 1,
-        }),
-      ),
-    ).toBe(expected);
-    expect(normalizeSpaces(formatProposedRentalBudgetAmount(amount, 'EUR'))).toBe(expected);
+    const pricing = formatRentalDocumentPricing({
+      equipmentAndInsurance: amount,
+      deliveryCharge: null,
+      customerTotal: amount,
+      currency: 'EUR',
+    });
+    expect(normalizeSpaces(pricing.total)).toBe(expected);
+    expect(pricing.breakdown).toBeNull();
   });
 
   it.each([
@@ -32,7 +25,12 @@ describe('Rental document monetary precision', () => {
     ['USD', '$56.01'],
     ['INVALID', 'INVALID 56.01'],
   ])('preserves precision for %s, including the unsupported-currency fallback', (currency, expected) => {
-    const formatted = normalizeSpaces(formatAcceptedCustomerTotalForRentalRemito('56.01', currency));
-    expect(formatted).toBe(expected);
+    const pricing = formatRentalDocumentPricing({
+      equipmentAndInsurance: '56.01',
+      deliveryCharge: null,
+      customerTotal: '56.01',
+      currency,
+    });
+    expect(normalizeSpaces(pricing.total)).toBe(expected);
   });
 });

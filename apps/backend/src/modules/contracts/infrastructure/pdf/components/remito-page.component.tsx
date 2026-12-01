@@ -64,7 +64,6 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 6,
   },
   infoCell: {
     width: '47%',
@@ -72,6 +71,7 @@ const s = StyleSheet.create({
   infoInline: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    marginBottom: 6,
   },
   infoLabel: {
     fontSize: 11,
@@ -142,6 +142,15 @@ interface RemitoPageProps {
   isContinuation?: boolean;
 }
 
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={s.infoInline}>
+      <Text style={s.infoLabel}>{label}</Text>
+      <Text style={s.infoValue}>{value}</Text>
+    </View>
+  );
+}
+
 export function RemitoPage({ data, columns, isContinuation = false }: RemitoPageProps) {
   const { document } = data;
 
@@ -176,83 +185,46 @@ export function RemitoPage({ data, columns, isContinuation = false }: RemitoPage
 
                 <View style={s.divider} />
 
-                <View>
-                  <View style={s.infoRowGrid}>
-                    <View style={s.infoCell}>
-                      <View style={s.infoInline}>
-                        <Text style={s.infoLabel}>FECHA DE INICIO:</Text>
-                        <Text style={s.infoValue}>{document.pickupDate}</Text>
-                      </View>
-                    </View>
-
-                    <View style={s.infoCell}>
-                      <View style={s.infoInline}>
-                        <Text style={s.infoLabel}>
-                          {document.budgetPricing ? 'EQUIPOS Y SEGURO:' : 'PRECIO ACORDADO:'}
-                        </Text>
-                        <Text style={s.infoValue}>
-                          {document.budgetPricing?.equipmentAndInsurance ?? document.agreedPrice} + IVA
-                        </Text>
-                      </View>
-                    </View>
+                <View style={s.infoRowGrid}>
+                  <View style={s.infoCell}>
+                    <InfoRow label="FECHA DE INICIO:" value={document.pickupDate} />
+                    <InfoRow label="FECHA DE DEVOLUCIÓN:" value={document.returnDate} />
+                    <InfoRow label="CANTIDAD DE JORNADAS:" value={String(document.jornadas)} />
                   </View>
-
-                  <View style={s.infoRowGrid}>
-                    <View style={s.infoCell}>
-                      <View style={s.infoInline}>
-                        <Text style={s.infoLabel}>FECHA DE DEVOLUCIÓN:</Text>
-                        <Text style={s.infoValue}>{document.returnDate}</Text>
-                      </View>
-                    </View>
-
-                    <View style={s.infoCell}>
-                      {document.budgetPricing ? (
-                        <View style={s.infoInline}>
-                          <Text style={s.infoLabel}>ENTREGA Y RETIRO:</Text>
-                          <Text style={s.infoValue}>
-                            {document.budgetPricing.deliveryAndCollection === null
-                              ? 'No aplica'
-                              : `${document.budgetPricing.deliveryAndCollection} + IVA`}
-                          </Text>
-                        </View>
-                      ) : (
-                        <Text style={s.infoNote}>IMPORTANTE: VER CONDICIONES ANEXO I</Text>
-                      )}
-                    </View>
+                  <View style={s.infoCell}>
+                    {document.pricing.breakdown && (
+                      <>
+                        <InfoRow
+                          label={document.insuranceSelected ? 'Equipos y seguro:' : 'Equipos:'}
+                          value={`${document.pricing.breakdown.equipmentAndInsurance} + IVA`}
+                        />
+                        <InfoRow label="Delivery:" value={`${document.pricing.breakdown.delivery} + IVA`} />
+                      </>
+                    )}
+                    <InfoRow label="Total:" value={`${document.pricing.total} + IVA`} />
                   </View>
-
+                </View>
+                {document.presentation.includeLegalAnnex && (
                   <View style={s.infoRowGrid}>
                     <View style={s.infoCell}>
-                      <View style={s.infoInline}>
-                        <Text style={s.infoLabel}>CANTIDAD DE JORNADAS:</Text>
-                        <Text style={s.infoValue}>{document.jornadas}</Text>
-                      </View>
+                      <Text style={s.infoNote}>IMPORTANTE: VER CONDICIONES ANEXO I</Text>
                     </View>
-
-                    <View style={s.infoCell}>
-                      {document.budgetPricing && (
-                        <View style={s.infoInline}>
-                          <Text style={s.infoLabel}>TOTAL PRESUPUESTADO:</Text>
-                          <Text style={s.infoValue}>{document.budgetPricing.total} + IVA</Text>
-                        </View>
-                      )}
-                      {document.insuranceSelected && (
+                    {document.insuranceSelected && (
+                      <View style={s.infoCell}>
                         <Text style={s.insuranceNote}>
                           El ARRENDATARIO se acoge a la Cobertura de daños accidentales (6% del importe del alquiler),
                           conforme a la sección "Limitación de responsabilidad por daños accidentales" del presente
                           contrato.
                         </Text>
-                      )}
-                    </View>
+                      </View>
+                    )}
                   </View>
-                </View>
-                {document.budgetPricing && (
+                )}
+                {document.label === 'PRESUPUESTO' && (
                   <Text style={s.budgetNote}>
                     Condiciones propuestas, sujetas a confirmación. No constituye un contrato
-                    {document.budgetPricing.deliveryArrangement === null
-                      ? '.'
-                      : ' ni garantiza disponibilidad de entrega.'}
-                    {document.budgetPricing.deliveryArrangement === 'ROUTED' && (
+                    {document.pricing.breakdown ? ' ni garantiza disponibilidad de entrega.' : '.'}
+                    {document.budgetDeliveryArrangement === 'ROUTED' && (
                       <> Las condiciones de envío se vuelven a evaluar al confirmar.</>
                     )}
                   </Text>
