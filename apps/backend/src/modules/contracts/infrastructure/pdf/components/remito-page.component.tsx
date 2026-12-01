@@ -195,13 +195,13 @@ export function RemitoPage({ data, columns, isContinuation = false }: RemitoPage
                     {document.pricing.breakdown && (
                       <>
                         <InfoRow
-                          label={document.insuranceSelected ? 'Equipos y seguro:' : 'Equipos:'}
+                          label={document.insuranceSelected ? 'EQUIPOS Y SEGURO:' : 'EQUIPOS:'}
                           value={`${document.pricing.breakdown.equipmentAndInsurance} + IVA`}
                         />
-                        <InfoRow label="Delivery:" value={`${document.pricing.breakdown.delivery} + IVA`} />
+                        <InfoRow label="DELIVERY:" value={`${document.pricing.breakdown.delivery} + IVA`} />
                       </>
                     )}
-                    <InfoRow label="Total:" value={`${document.pricing.total} + IVA`} />
+                    <InfoRow label="TOTAL:" value={`${document.pricing.total} + IVA`} />
                   </View>
                 </View>
                 {document.presentation.includeLegalAnnex && (
