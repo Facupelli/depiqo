@@ -582,7 +582,7 @@ const DeliveryFields = withForm({
 	defaultValues: createDraftRentalComposerDefaultValues(),
 	render: function Render({ form }) {
 		const {
-			state: { canManageDelivery, validationContext },
+			state: { canManageDelivery, rentalId, validationContext },
 		} = useDraftRentalComposer();
 		const arrangement = useStore(
 			form.store,
@@ -632,7 +632,9 @@ const DeliveryFields = withForm({
 										"transportReservationMinutes",
 										restoreStoredDestination
 											? initial.transportReservationMinutes
-											: "",
+											: rentalId === undefined && next === "STAFF_ARRANGED"
+												? "0"
+												: "",
 									);
 									resetPendingDeliveryReview(
 										form,

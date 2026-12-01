@@ -78,8 +78,10 @@ const s = StyleSheet.create({
     marginRight: 4,
   },
   infoValue: {
-    fontFamily: 'Helvetica-Bold',
     fontSize: 11,
+  },
+  infoValueBold: {
+    fontFamily: 'Helvetica-Bold',
   },
   infoNote: {
     fontFamily: 'Helvetica-Bold',
@@ -93,6 +95,7 @@ const s = StyleSheet.create({
   insuranceNote: {
     fontSize: 7.5,
     lineHeight: 1.25,
+    marginBottom: 6,
   },
   divider: {
     borderTop: '2pt solid #111111',
@@ -142,11 +145,11 @@ interface RemitoPageProps {
   isContinuation?: boolean;
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value, boldValue = true }: { label: string; value: string; boldValue?: boolean }) {
   return (
     <View style={s.infoInline}>
       <Text style={s.infoLabel}>{label}</Text>
-      <Text style={s.infoValue}>{value}</Text>
+      <Text style={boldValue ? [s.infoValue, s.infoValueBold] : s.infoValue}>{value}</Text>
     </View>
   );
 }
@@ -195,35 +198,31 @@ export function RemitoPage({ data, columns, isContinuation = false }: RemitoPage
                     {document.pricing.breakdown && (
                       <>
                         <InfoRow
-                          label={document.insuranceSelected ? 'EQUIPOS Y SEGURO:' : 'EQUIPOS:'}
-                          value={`${document.pricing.breakdown.equipmentAndInsurance} + IVA`}
+                          label={document.insuranceSelected ? 'Equipos y seguro:' : 'Equipos:'}
+                          value={document.pricing.breakdown.equipmentAndInsurance}
+                          boldValue={false}
                         />
-                        <InfoRow label="DELIVERY:" value={`${document.pricing.breakdown.delivery} + IVA`} />
+                        <InfoRow label="Transporte:" value={document.pricing.breakdown.delivery} boldValue={false} />
                       </>
                     )}
                     <InfoRow label="TOTAL:" value={`${document.pricing.total} + IVA`} />
-                  </View>
-                </View>
-                {document.presentation.includeLegalAnnex && (
-                  <View style={s.infoRowGrid}>
-                    <View style={s.infoCell}>
-                      <Text style={s.infoNote}>IMPORTANTE: VER CONDICIONES ANEXO I</Text>
-                    </View>
-                    {document.insuranceSelected && (
-                      <View style={s.infoCell}>
-                        <Text style={s.insuranceNote}>
-                          El ARRENDATARIO se acoge a la Cobertura de daños accidentales (6% del importe del alquiler),
-                          conforme a la sección "Limitación de responsabilidad por daños accidentales" del presente
-                          contrato.
-                        </Text>
-                      </View>
+                    {document.presentation.includeLegalAnnex && (
+                      <>
+                        {document.insuranceSelected && (
+                          <Text style={s.insuranceNote}>
+                            El ARRENDATARIO se acoge a la Cobertura de daños accidentales (6% del importe del alquiler),
+                            conforme a la sección "Limitación de responsabilidad por daños accidentales" del presente
+                            contrato.
+                          </Text>
+                        )}
+                        <Text style={s.infoNote}>IMPORTANTE: VER CONDICIONES ANEXO I</Text>
+                      </>
                     )}
                   </View>
-                )}
+                </View>
                 {document.label === 'PRESUPUESTO' && (
                   <Text style={s.budgetNote}>
-                    Condiciones propuestas, sujetas a confirmación. No constituye un contrato
-                    {document.pricing.breakdown ? ' ni garantiza disponibilidad de entrega.' : '.'}
+                    Condiciones propuestas, sujetas a confirmación.
                     {document.budgetDeliveryArrangement === 'ROUTED' && (
                       <> Las condiciones de envío se vuelven a evaluar al confirmar.</>
                     )}
