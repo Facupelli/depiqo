@@ -17,6 +17,7 @@ function sourceWithCustomerTotal(amount: string | null): RentalRemitoSourceReadM
       acceptedPricing: {
         total: { amount: '31.80', currency: 'EUR' },
         acceptedCustomerTotal: amount,
+        deliveryCharge: null,
         chargedUnits: 2,
       },
       insuranceSelected: true,
@@ -48,11 +49,24 @@ describe('RentalRemitoViewModelMapper monetary precision', () => {
     const original = structuredClone(source);
     const data = new RentalRemitoViewModelMapper().map(source, {})._unsafeUnwrap();
 
-    expect(data.document.agreedPrice.replace(/\u00a0/g, ' ')).toBe(expected);
-    expect(data.document.budgetPricing).toBeUndefined();
+    expect(data.document.pricing.total.replace(/\u00a0/g, ' ')).toBe(expected);
+    expect(data.document.pricing.breakdown).toBeNull();
     expect(data.document.insuranceSelected).toBe(true);
     expect(data.equipmentLines).toEqual([{ name: 'Camera', quantity: 1, serialNumbers: ['SERIAL-1'] }]);
     expect(source).toEqual(original);
+  });
+
+  it.each([
+    ['25.00', '56.80', '25,00 €', '56,80 €'],
+    ['0.00', '31.80', '0,00 €', '31,80 €'],
+  ])('preserves the accepted delivery breakdown for a charge of %s', (charge, customerTotal, delivery, total) => {
+    const source = sourceWithCustomerTotal(customerTotal);
+    source.rental.acceptedPricing.deliveryCharge = charge;
+    const { pricing } = new RentalRemitoViewModelMapper().map(source, {})._unsafeUnwrap().document;
+
+    expect(pricing.breakdown?.equipmentAndInsurance.replace(/\u00a0/g, ' ')).toBe('31,80 €');
+    expect(pricing.breakdown?.delivery.replace(/\u00a0/g, ' ')).toBe(delivery);
+    expect(pricing.total.replace(/\u00a0/g, ' ')).toBe(total);
   });
 
   it('does not substitute equipment pricing when the accepted customer total is missing', () => {

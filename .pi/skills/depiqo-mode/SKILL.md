@@ -27,8 +27,8 @@ Continue until all agreed requirements are implemented and verified, unless bloc
 
 ## Playbooks
 
-- Feature: adding or changing system behavior.
-  Read `playbooks/feature.md`.
+- Feature: adding or changing system behavior. Read `playbooks/feature.md`.
+- Refactoring — improving existing code structure while preserving observable behavior. Read `playbooks/refactoring.md`.
 
 If no playbook matches, report that the task is not supported by this mode yet.
 

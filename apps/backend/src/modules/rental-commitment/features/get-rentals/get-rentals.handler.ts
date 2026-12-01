@@ -1,6 +1,8 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
+import Decimal from 'decimal.js';
 import type {
   GetRentalsDateLensDto,
+  GetRentalsItemDto,
   GetRentalsResponseDto,
   GetRentalsSortByDto,
   GetRentalsSortDirectionDto,
@@ -12,6 +14,8 @@ import { PrismaService } from 'src/core/database/prisma.service';
 import { BranchFacts } from 'src/modules/tenant-management/public-api/branch-facts.public-api';
 import { RentalCustomerIdentityFacts } from 'src/modules/tenant-management/public-api/rental-customer-identity-facts.public-api';
 
+import { AcceptedDeliverySnapshot } from '../../domain/value-objects/accepted-delivery-snapshot.value-object';
+import { ConfirmedPriceSnapshot } from '../../domain/value-objects/confirmed-price-snapshot.value-object';
 import { GetRentalsQuery } from './get-rentals.query';
 
 type RawRentalRow = {
@@ -24,6 +28,10 @@ type RawRentalRow = {
   returnAt: Date;
   customerId: string | null;
   branchId: string;
+  confirmedAt: Date | null;
+  acceptedCustomerTotal: Prisma.Decimal | null;
+  priceSnapshot: Prisma.JsonValue;
+  deliverySnapshot: Prisma.JsonValue;
 };
 
 type RawCountRow = {
@@ -85,7 +93,11 @@ export class GetRentalsHandler implements IQueryHandler<GetRentalsQuery, GetRent
           r.period_start AS "pickupAt",
           r.period_end AS "returnAt",
           r.customer_id AS "customerId",
-          r.branch_id AS "branchId"
+          r.branch_id AS "branchId",
+          r.confirmed_at AS "confirmedAt",
+          r.accepted_customer_total AS "acceptedCustomerTotal",
+          r.price_snapshot AS "priceSnapshot",
+          r.accepted_delivery_snapshot AS "deliverySnapshot"
         FROM v2_rentals r
         JOIN branch_facts bf ON bf.branch_id = r.branch_id
         WHERE ${Prisma.join(whereFilters, ' AND ')}
@@ -131,10 +143,35 @@ export class GetRentalsHandler implements IQueryHandler<GetRentalsQuery, GetRent
         returnAt: row.returnAt.toISOString(),
         customer: row.customerId ? (customersById.get(row.customerId) ?? null) : null,
         branchId: row.branchId,
+        price: this.resolvePrice(row),
       })),
       total: Number(countRows[0]?.total ?? 0),
       page: query.page,
       limit: query.limit,
+    };
+  }
+
+  private resolvePrice(row: RawRentalRow): GetRentalsItemDto['price'] {
+    const acceptedTotal = row.confirmedAt ? row.acceptedCustomerTotal?.toFixed() : undefined;
+    if (acceptedTotal === undefined && (row.confirmedAt || row.status !== V2RentalStatus.DRAFT)) return null;
+
+    const snapshot = ConfirmedPriceSnapshot.create(row.priceSnapshot);
+    if (snapshot.isErr()) return null;
+    const pricing = snapshot.value.snapshot;
+    const currency = pricing.final.currency;
+
+    let deliveryCharge = new Decimal(0);
+    if (row.fulfillmentMethod === V2FulfillmentMethod.DELIVERY) {
+      const delivery = AcceptedDeliverySnapshot.create(row.deliverySnapshot);
+      if (delivery.isErr() || delivery.value.snapshot.currency !== currency) return null;
+      deliveryCharge = new Decimal(delivery.value.effectiveDeliveryCharge);
+    }
+
+    return {
+      total: acceptedTotal ?? new Decimal(pricing.total).plus(deliveryCharge).toFixed(),
+      currency,
+      includesInsurance: pricing.insurance.applied && new Decimal(pricing.insurance.amount).gt(0),
+      includesDelivery: deliveryCharge.gt(0),
     };
   }
 

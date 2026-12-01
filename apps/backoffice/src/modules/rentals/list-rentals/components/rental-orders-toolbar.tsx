@@ -277,7 +277,7 @@ export function RentalOrdersToolbar({
 					items={SORT_OPTIONS}
 				>
 					<SelectTrigger
-						className="h-10 w-full rounded-lg shadow-none @sm/rentals-index:w-56 @4xl/rentals-index:hidden pointer-coarse:min-h-11"
+						className="h-10 w-full rounded-lg shadow-none @sm/rentals-index:w-56 @5xl/rentals-index:hidden pointer-coarse:min-h-11"
 						aria-label="Ordenar alquileres"
 					>
 						<SelectValue placeholder="Ordenar" />

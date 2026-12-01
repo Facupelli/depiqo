@@ -625,7 +625,7 @@ function ContactsStep({ form, errors, onFieldChange }: StepProps) {
 	return (
 		<Step
 			title="Contactos de referencia"
-			description="Necesitamos al menos un contacto de referencia."
+			description="Indicá al menos un contacto de confianza al que podamos llamar si no logramos comunicarnos con vos. No incluyas tu propio nombre ni tu número de teléfono."
 		>
 			<Section title="Contacto 1">
 				<TextField

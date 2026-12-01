@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { err, ok, Result } from 'neverthrow';
 
 import { rentalRemitoApplicationError, RentalRemitoApplicationError } from './rental-remito-application.error';
-import { formatAcceptedCustomerTotalForRentalRemito, formatLocalDate } from './rental-remito-formatters';
+import { formatLocalDate, formatRentalDocumentPricing } from './rental-remito-formatters';
 import { RentalRemitoPdfData, RentalRemitoEquipmentLine, SignedContractSummary } from './rental-remito-pdf-data';
 import { RentalRemitoSourceReadModel } from './rental-remito-source-read-model';
 
@@ -18,7 +18,7 @@ export class RentalRemitoViewModelMapper {
   ): Result<RentalRemitoPdfData, RentalRemitoApplicationError> {
     const timezone = source.branch.timezone;
     const documentNumber = buildDocumentNumber(source);
-    const acceptedCustomerTotal = source.rental.acceptedPricing.acceptedCustomerTotal;
+    const { acceptedCustomerTotal, deliveryCharge, total, chargedUnits } = source.rental.acceptedPricing;
 
     if (acceptedCustomerTotal === null) {
       return err(
@@ -36,11 +36,13 @@ export class RentalRemitoViewModelMapper {
         equipmentTitle: 'LISTA DE EQUIPOS RETIRADOS',
         pickupDate: formatLocalDate(source.rental.periodStart, timezone),
         returnDate: formatLocalDate(source.rental.periodEnd, timezone),
-        jornadas: source.rental.acceptedPricing.chargedUnits,
-        agreedPrice: formatAcceptedCustomerTotalForRentalRemito(
-          acceptedCustomerTotal,
-          source.rental.acceptedPricing.total.currency,
-        ),
+        jornadas: chargedUnits,
+        pricing: formatRentalDocumentPricing({
+          equipmentAndInsurance: total.amount,
+          deliveryCharge,
+          customerTotal: acceptedCustomerTotal,
+          currency: total.currency,
+        }),
         insuranceSelected: source.rental.insuranceSelected,
         logoUrl: source.tenant.branding?.logoUrl ?? null,
         rentalSignatureUrl: source.contractSigner?.signatureUrl ?? null,

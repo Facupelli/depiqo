@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import type { ParsedRentalListItem } from "@/modules/rentals/rental.queries";
 import { getFulfillmentMethodLabel } from "@/modules/rentals/shared/fulfillment-method";
 import { useTenantTimezone } from "@/shared/timezone/operational-timezone.hooks";
-import { formatOrderNumber } from "@/shared/utils/formatters";
+import { formatMoney, formatOrderNumber } from "@/shared/utils/formatters";
 import {
 	getNextRentalSortDirection,
 	getRentalListDate,
@@ -89,20 +89,20 @@ export function RentalOrdersTable() {
 					</Button>
 				</div>
 			) : null}
-			<div className="hidden @4xl/rentals-index:block">
+			<div className="hidden @5xl/rentals-index:block">
 				<Table
 					aria-label="Alquileres"
 					className="table-fixed text-foreground [&_td]:px-4 [&_td]:py-3 [&_th]:h-11 [&_th]:px-4 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground"
 				>
 					<TableHeader className="bg-muted/40">
 						<TableRow className="hover:bg-transparent">
-							<TableHead scope="col" className="w-[22%]">
+							<TableHead scope="col" className="w-[18%]">
 								Alquiler / Cliente
 							</TableHead>
-							<TableHead scope="col" className="w-[16%]">
+							<TableHead scope="col" className="w-[13%]">
 								Estado
 							</TableHead>
-							<TableHead scope="col" className="w-[14%] whitespace-normal">
+							<TableHead scope="col" className="w-[13%] whitespace-normal">
 								Modalidad{showBranch ? " / Sucursal" : ""}
 							</TableHead>
 							{dateColumns.map((column) => (
@@ -110,14 +110,17 @@ export function RentalOrdersTable() {
 									key={column.sortBy}
 									sortBy={column.sortBy}
 									label={column.label}
-									className="w-[18%]"
+									className="w-[15%]"
 								/>
 							))}
 							<RentalSortHead
 								sortBy="createdAt"
 								label="Creado"
-								className="w-[12%]"
+								className="w-[10%]"
 							/>
+							<TableHead scope="col" className="w-[16%] text-right">
+								Total del alquiler
+							</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody className="[&_tr:nth-child(even)]:bg-muted/20">
@@ -125,7 +128,7 @@ export function RentalOrdersTable() {
 							Array.from({ length: Math.min(search.limit, 10) }, (_, index) => (
 								// biome-ignore lint/suspicious/noArrayIndexKey: static loading placeholders
 								<TableRow key={index} aria-hidden="true">
-									{Array.from({ length: 6 }, (_, cell) => (
+									{Array.from({ length: 7 }, (_, cell) => (
 										// biome-ignore lint/suspicious/noArrayIndexKey: static loading placeholders
 										<TableCell key={cell}>
 											<Skeleton className="my-2 h-8 w-full" />
@@ -136,7 +139,7 @@ export function RentalOrdersTable() {
 						) : rentals.length === 0 ? (
 							<TableRow>
 								<TableCell
-									colSpan={6}
+									colSpan={7}
 									className="h-40 whitespace-normal text-center text-sm text-muted-foreground"
 								>
 									{isError
@@ -189,13 +192,16 @@ export function RentalOrdersTable() {
 											)}
 										</time>
 									</TableCell>
+									<TableCell className="whitespace-normal text-right">
+										<RentalTotal price={rental.price} />
+									</TableCell>
 								</TableRow>
 							))
 						)}
 					</TableBody>
 				</Table>
 			</div>
-			<div className="@4xl/rentals-index:hidden">
+			<div className="@5xl/rentals-index:hidden">
 				{loading ? (
 					<div className="divide-y" aria-hidden="true">
 						{Array.from({ length: Math.min(search.limit, 5) }, (_, index) => (
@@ -247,6 +253,14 @@ export function RentalOrdersTable() {
 											</dd>
 										</div>
 									))}
+									<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 @xs/rentals-index:col-span-2">
+										<dt className="text-xs text-muted-foreground">
+											Total del alquiler
+										</dt>
+										<dd className="ml-auto min-w-0 text-right">
+											<RentalTotal price={rental.price} />
+										</dd>
+									</div>
 								</dl>
 							</li>
 						))}
@@ -255,6 +269,30 @@ export function RentalOrdersTable() {
 			</div>
 			<RentalOrdersPagination />
 		</section>
+	);
+}
+
+function RentalTotal({ price }: { price: ParsedRentalListItem["price"] }) {
+	if (!price) {
+		return <span className="text-xs text-muted-foreground">Sin importe</span>;
+	}
+
+	const charges = [
+		price.includesInsurance ? "seguro" : null,
+		price.includesDelivery ? "delivery" : null,
+	].filter(Boolean);
+
+	return (
+		<div className="space-y-0.5">
+			<p className="font-semibold tabular-nums [overflow-wrap:anywhere]">
+				{formatMoney(price.total, price.currency)}
+			</p>
+			{charges.length > 0 ? (
+				<p className="text-xs text-muted-foreground">
+					Incluye {charges.join(" y ")}
+				</p>
+			) : null}
+		</div>
 	);
 }
 
@@ -330,7 +368,7 @@ function RentalDate({
 			<time
 				dateTime={rental[endpoint].toISOString()}
 				className={cn(
-					"block text-xs tabular-nums @5xl/rentals-index:text-sm",
+					"block text-xs tabular-nums @6xl/rentals-index:text-sm",
 					date.isRelevant && "font-semibold",
 				)}
 			>

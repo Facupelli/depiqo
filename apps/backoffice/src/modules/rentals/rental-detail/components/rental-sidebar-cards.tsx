@@ -31,6 +31,7 @@ import {
 	getRentalCustomerInitials,
 	getRentalDetailFinancialSummary,
 } from "../rental-detail.utils";
+import { RentalDeliveryReasons } from "./rental-delivery-reasons";
 
 type PeriodEditAction = {
 	onOpen: () => void;
@@ -268,6 +269,7 @@ function RentalLogisticsCard({
 								deliveryDetails?.address ??
 								"Sin destino de entrega"}
 						</p>
+						<RentalDeliveryReasons delivery={delivery} />
 					</div>
 				) : null}
 			</ResponsiveDisclosureCard>

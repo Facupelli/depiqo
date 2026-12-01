@@ -6,13 +6,8 @@ export type RentalRemitoPdfData = {
     pickupDate: string;
     returnDate: string;
     jornadas: number;
-    agreedPrice: string;
-    budgetPricing?: {
-      equipmentAndInsurance: string;
-      deliveryAndCollection: string | null;
-      deliveryArrangement: 'ROUTED' | 'STAFF_ARRANGED' | null;
-      total: string;
-    };
+    pricing: RentalDocumentPricing;
+    budgetDeliveryArrangement?: 'ROUTED' | 'STAFF_ARRANGED' | null;
     insuranceSelected: boolean;
     logoUrl: string | null;
     rentalSignatureUrl: string | null;
@@ -25,6 +20,11 @@ export type RentalRemitoPdfData = {
     signedSummary?: SignedContractSummary;
   };
   equipmentLines: RentalRemitoEquipmentLine[];
+};
+
+export type RentalDocumentPricing = {
+  total: string;
+  breakdown: { equipmentAndInsurance: string; delivery: string } | null;
 };
 
 export type ContractPartyData = {

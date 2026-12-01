@@ -4,6 +4,7 @@ import { err, ok, Result } from 'neverthrow';
 import { PrismaService } from 'src/core/database/prisma.service';
 
 import { toAcceptedRentalPricingFacts } from '../application/accepted-pricing/accepted-pricing-snapshot.projections';
+import { AcceptedDeliverySnapshot } from '../domain/value-objects/accepted-delivery-snapshot.value-object';
 import { ConfirmedPriceSnapshot } from '../domain/value-objects/confirmed-price-snapshot.value-object';
 import {
   AcceptedRentalPricing,
@@ -36,6 +37,8 @@ export class AcceptedRentalPricingFactsService extends AcceptedRentalPricingFact
       select: {
         priceSnapshot: true,
         acceptedCustomerTotal: true,
+        fulfillmentMethod: true,
+        deliverySnapshot: true,
       },
     });
 
@@ -53,9 +56,28 @@ export class AcceptedRentalPricingFactsService extends AcceptedRentalPricingFact
       return err(acceptedRentalPricingFactsError('AcceptedPricingSnapshotInvalid', snapshot.error.message));
     }
 
+    const pricing = toAcceptedRentalPricingFacts(snapshot.value.snapshot);
+    let deliveryCharge: string | null = null;
+    if (rental.fulfillmentMethod === 'DELIVERY') {
+      const delivery = AcceptedDeliverySnapshot.create(rental.deliverySnapshot);
+      if (delivery.isErr()) {
+        return err(acceptedRentalPricingFactsError('AcceptedPricingSnapshotInvalid', delivery.error.message));
+      }
+      if (delivery.value.snapshot.currency !== pricing.total.currency) {
+        return err(
+          acceptedRentalPricingFactsError(
+            'AcceptedPricingSnapshotInvalid',
+            'Accepted delivery currency must match equipment pricing currency.',
+          ),
+        );
+      }
+      deliveryCharge = delivery.value.effectiveDeliveryCharge;
+    }
+
     return ok({
-      ...toAcceptedRentalPricingFacts(snapshot.value.snapshot),
+      ...pricing,
       acceptedCustomerTotal: rental.acceptedCustomerTotal?.toString() ?? null,
+      deliveryCharge,
     });
   }
 }

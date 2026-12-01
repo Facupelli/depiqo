@@ -11,7 +11,7 @@ import { TenantContractSignerFacts } from 'src/modules/tenant-management/public-
 import { TenantIdentityFacts } from 'src/modules/tenant-management/public-api/tenant-identity-facts.public-api';
 
 import { RentalRemitoRendererPort } from '../../domain/ports/rental-remito-renderer.port';
-import { formatProposedRentalBudgetAmount, formatLocalDate } from '../rental-remito/rental-remito-formatters';
+import { formatLocalDate, formatRentalDocumentPricing } from '../rental-remito/rental-remito-formatters';
 import { RentalRemitoPdfData } from '../rental-remito/rental-remito-pdf-data';
 
 export interface RentalBudgetCustomerOverride {
@@ -117,7 +117,6 @@ export class RentalBudgetDocumentService {
     }
 
     const financial = financialFacts.value;
-    const formatAmount = (amount: string) => formatProposedRentalBudgetAmount(amount, financial.currency);
     const documentNumber = `${tenantIdentity.value.slug}-${lifecycle.value.rentalNumber}`.toUpperCase();
     const data: RentalRemitoPdfData = {
       document: {
@@ -127,14 +126,14 @@ export class RentalBudgetDocumentService {
         pickupDate: formatLocalDate(lifecycle.value.periodStart, branch.value.effectiveTimezone),
         returnDate: formatLocalDate(lifecycle.value.periodEnd, branch.value.effectiveTimezone),
         jornadas: financial.chargedUnits,
-        agreedPrice: formatAmount(financial.customerTotal),
-        budgetPricing: {
-          equipmentAndInsurance: formatAmount(financial.equipmentAndInsuranceAmount),
-          deliveryAndCollection: financial.deliveryCharge === null ? null : formatAmount(financial.deliveryCharge),
-          deliveryArrangement: financial.deliveryArrangement,
-          total: formatAmount(financial.customerTotal),
-        },
-        insuranceSelected: false,
+        pricing: formatRentalDocumentPricing({
+          equipmentAndInsurance: financial.equipmentAndInsuranceAmount,
+          deliveryCharge: financial.deliveryCharge,
+          customerTotal: financial.customerTotal,
+          currency: financial.currency,
+        }),
+        budgetDeliveryArrangement: financial.deliveryArrangement,
+        insuranceSelected: financial.insuranceSelected,
         logoUrl: tenantBranding.value.logoUrl,
         rentalSignatureUrl: contractSigner?.signatureUrl ?? null,
         presentation: { includeLegalAnnex: false, showRentalSignatureBlock: false },
