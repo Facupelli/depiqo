@@ -7,14 +7,14 @@ import { DEFAULT_MEMBER_TENANT_PERMISSIONS } from './tenant-permission.registry'
 
 describe('TenantAuthorizationRoleProvisioner', () => {
   it('creates Administrator and Miembro with the canonical Member baseline', async () => {
+    type Transaction = Parameters<TenantAuthorizationRoleProvisioner['provision']>[0];
     const create = vi
-      .fn()
+      .fn<Transaction['v2TenantRole']['create']>()
       .mockResolvedValueOnce({ id: 'administrator-role' })
       .mockResolvedValueOnce({ id: 'member-role' });
     const provisioner = new TenantAuthorizationRoleProvisioner();
 
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    await expect(provisioner.provision({ v2TenantRole: { create } } as never, 'tenant-1')).resolves.toEqual({
+    await expect(provisioner.provision({ v2TenantRole: { create } }, 'tenant-1')).resolves.toEqual({
       administratorRoleId: 'administrator-role',
       memberRoleId: 'member-role',
     });

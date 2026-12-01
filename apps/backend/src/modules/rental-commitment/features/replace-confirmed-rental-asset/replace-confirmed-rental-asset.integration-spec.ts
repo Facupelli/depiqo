@@ -9,8 +9,9 @@ import { Prisma } from 'src/generated/prisma/client';
 import { V2RentalStatus } from 'src/generated/prisma/enums';
 import { createRentalCommitmentIntegrationContext } from '../../../../../test/support/integration-contexts/rental-commitment';
 import { useIntegrationTestContext } from '../../../../../test/support/integration-test-context';
-import { createBarrier, runConcurrently } from '../../../../../test/support/concurrency';
+import { createBarrier, runConcurrently, unwrapFulfilled } from '../../../../../test/support/concurrency';
 import { createTestFixtures, TestFixtures } from '../../../../../test/support/fixtures';
+import { rentalCommitmentFixtureIds } from '../../../../../test/support/fixtures/rental-commitment-ids.fixture';
 import { oneMillisecondAfter, utcDate } from '../../../../../test/support/time';
 import { RentalRepository } from '../../persistence/rental.repository';
 import { ConfirmedRentalEditedIntegrationEvent } from '../../public-api/events/rental-lifecycle.integration-events';
@@ -92,14 +93,15 @@ describe('ReplaceConfirmedRentalAsset integration', () => {
     currentAssetId?: string;
     expectedVersion: number;
   }) {
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
     return new ReplaceConfirmedRentalAssetCommand({
       tenantId: params.setup.tenant.id,
       tenantUserId: params.setup.user.id,
       rentalId: params.setup.rental.rentalId,
       expectedVersion: params.expectedVersion,
-      currentAssignedAssetId: (params.currentAssetId ?? params.setup.rental.assetIds[0]) as never,
-      replacementAssetId: params.replacementAssetId as never,
+      currentAssignedAssetId: rentalCommitmentFixtureIds.asset(
+        params.currentAssetId ?? params.setup.rental.assetIds[0],
+      ),
+      replacementAssetId: rentalCommitmentFixtureIds.asset(params.replacementAssetId),
     });
   }
 
@@ -129,11 +131,7 @@ describe('ReplaceConfirmedRentalAsset integration', () => {
         () => commandBus.execute(new CancelRentalCommand(setup.tenant.id, setup.rental.rentalId)),
         () => replace({ setup, replacementAssetId, expectedVersion }),
       ]);
-      expect(outcomes.every((outcome) => outcome.status === 'fulfilled')).toBe(true);
-      // SAFETY: The preceding status assertion establishes that this Promise.allSettled result is fulfilled before its value is inspected.
-      const results = outcomes.map(
-        (outcome) => (outcome as PromiseFulfilledResult<CancelRentalResult | ReplaceConfirmedRentalAssetResult>).value,
-      );
+      const results = outcomes.map(unwrapFulfilled);
       expect(results.filter((result) => result.isOk())).toHaveLength(1);
       expect(
         results.filter((result) => result.isErr() && result.error.code === 'rental_commitment.rental_version_conflict'),
@@ -551,10 +549,7 @@ describe('ReplaceConfirmedRentalAsset integration', () => {
       () => replace({ setup: first, replacementAssetId, expectedVersion: firstBefore.rental.version }),
       () => replace({ setup: secondSetup, replacementAssetId, expectedVersion: secondBefore.rental.version }),
     ]);
-    // SAFETY: The preceding status assertion establishes that this Promise.allSettled result is fulfilled before its value is inspected.
-    const results = outcomes.map(
-      (outcome) => (outcome as PromiseFulfilledResult<ReplaceConfirmedRentalAssetResult>).value,
-    );
+    const results = outcomes.map(unwrapFulfilled);
     expect(results.filter((result) => result.isOk())).toHaveLength(1);
     const states = await Promise.all([
       fixtures.persistedState(first.rental.rentalId),
@@ -579,7 +574,7 @@ describe('ReplaceConfirmedRentalAsset integration', () => {
       demands: [{ equipmentTypeId: target.commercial.equipmentType.id }],
     });
     const before = await fixtures.persistedState(target.rental.rentalId);
-    await runConcurrently([
+    await runConcurrently<ReplaceConfirmedRentalAssetResult | ConfirmRentalResult>([
       () => replace({ setup: target, replacementAssetId, expectedVersion: before.rental.version }),
       () =>
         commandBus.execute<ConfirmRentalCommand, ConfirmRentalResult>(
@@ -611,10 +606,7 @@ describe('ReplaceConfirmedRentalAsset integration', () => {
       () => replace({ setup, replacementAssetId: y, expectedVersion: before.rental.version }),
       () => replace({ setup, replacementAssetId: z, expectedVersion: before.rental.version }),
     ]);
-    // SAFETY: The preceding status assertion establishes that this Promise.allSettled result is fulfilled before its value is inspected.
-    const results = outcomes.map(
-      (outcome) => (outcome as PromiseFulfilledResult<ReplaceConfirmedRentalAssetResult>).value,
-    );
+    const results = outcomes.map(unwrapFulfilled);
     expect(results.filter((result) => result.isOk())).toHaveLength(1);
     expect(
       results.filter((result) => result.isErr() && result.error.code === 'rental_commitment.rental_version_conflict'),
@@ -630,7 +622,7 @@ describe('ReplaceConfirmedRentalAsset integration', () => {
     const setup = await scenario();
     const replacementAssetId = await candidate(setup);
     const before = await fixtures.persistedState(setup.rental.rentalId);
-    const outcomes = await runConcurrently([
+    const outcomes = await runConcurrently<ReplaceConfirmedRentalAssetResult | ChangeRentalDetailsResult>([
       () => replace({ setup, replacementAssetId, expectedVersion: before.rental.version }),
       () =>
         commandBus.execute<ChangeRentalDetailsCommand, ChangeRentalDetailsResult>(
@@ -643,11 +635,7 @@ describe('ReplaceConfirmedRentalAsset integration', () => {
           }),
         ),
     ]);
-    // SAFETY: The preceding status assertion establishes that this Promise.allSettled result is fulfilled before its value is inspected.
-    const results = outcomes.map(
-      (outcome) =>
-        (outcome as PromiseFulfilledResult<ReplaceConfirmedRentalAssetResult | ChangeRentalDetailsResult>).value,
-    );
+    const results = outcomes.map(unwrapFulfilled);
     expect(results.filter((result) => result.isOk())).toHaveLength(1);
     expect(
       results.filter((result) => result.isErr() && result.error.code === 'rental_commitment.rental_version_conflict'),

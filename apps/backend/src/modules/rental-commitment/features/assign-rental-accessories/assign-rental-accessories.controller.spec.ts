@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
-import { CommandBus } from '@nestjs/cqrs';
+import { assert, describe, expect, it } from 'vitest';
 import { err, ok } from 'neverthrow';
 
 import { ProblemException } from 'src/core/problem-details';
-import { AuthUser } from 'src/modules/tenant-management/auth/shared/auth.types';
+import { createTenantUserActorFixture } from '../../../../../test/support/fixtures/tenant-user-actor.fixture';
+import { stubCommandBus } from '../../../../../test/support/stub-command-bus';
 
 import { AssignRentalAccessoriesHttpController } from './assign-rental-accessories.controller';
 import { assignRentalAccessoriesError } from './assign-rental-accessories.errors';
@@ -13,31 +13,28 @@ import {
 } from './assign-rental-accessories.request.dto';
 
 function requestInput() {
-  // SAFETY: This fixture supplies every field read by the unit under test; omitted members are outside this test path.
-  return {
-    params: { rentalId: 'rental-1' } as AssignRentalAccessoriesParamsDto,
-    dto: {
-      expectedVersion: 4,
-      accessories: [
-        {
-          sourceRentalDemandLineId: 'demand-line-1',
-          equipmentTypeId: 'equipment-type-1',
-          quantity: 4,
-        },
-      ],
-    } as AssignRentalAccessoriesRequestDto,
-    user: { tenantId: 'tenant-1' } as AuthUser,
+  const params: AssignRentalAccessoriesParamsDto = { rentalId: 'rental-1' };
+  const dto: AssignRentalAccessoriesRequestDto = {
+    expectedVersion: 4,
+    accessories: [
+      {
+        sourceRentalDemandLineId: 'demand-line-1',
+        equipmentTypeId: 'equipment-type-1',
+        quantity: 4,
+      },
+    ],
   };
+  const user = createTenantUserActorFixture({ id: 'user-1', tenantId: 'tenant-1' });
+  return { params, dto, user };
 }
 
 describe('AssignRentalAccessoriesHttpController', () => {
   it('forwards the expected rental version to the command', async () => {
-    // SAFETY: This focused test double implements the only command-bus member exercised by the controller.
-    const commandBus = { execute: vi.fn().mockResolvedValue(ok(undefined)) } as CommandBus;
+    const { commandBus, execute } = await stubCommandBus(ok(undefined));
     const input = requestInput();
     await new AssignRentalAccessoriesHttpController(commandBus).assignAccessories(input.params, input.dto, input.user);
 
-    expect(commandBus.execute).toHaveBeenCalledWith(
+    expect(execute).toHaveBeenCalledWith(
       expect.objectContaining({ expectedVersion: 4, rentalId: 'rental-1', tenantId: 'tenant-1' }),
     );
   });
@@ -56,8 +53,7 @@ describe('AssignRentalAccessoriesHttpController', () => {
         },
       },
     );
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    const commandBus = { execute: vi.fn().mockResolvedValue(err(applicationError)) } as CommandBus;
+    const { commandBus } = await stubCommandBus(err(applicationError));
     const controller = new AssignRentalAccessoriesHttpController(commandBus);
     const input = requestInput();
 
@@ -65,10 +61,9 @@ describe('AssignRentalAccessoriesHttpController', () => {
       await controller.assignAccessories(input.params, input.dto, input.user);
       throw new Error('Expected controller to throw');
     } catch (error) {
-      // SAFETY: The preceding expectation establishes this error subtype before subtype-specific fields are inspected.
-      const problem = error as ProblemException;
-      expect(problem.getStatus()).toBe(409);
-      expect(problem.getProblemDetails()).toMatchObject({
+      assert(error instanceof ProblemException);
+      expect(error.getStatus()).toBe(409);
+      expect(error.getProblemDetails()).toMatchObject({
         code: 'rental_commitment.insufficient_asset_availability',
         availability: applicationError.context?.availability,
       });
@@ -77,8 +72,7 @@ describe('AssignRentalAccessoriesHttpController', () => {
 
   it('does not attach a row extension for an availability race', async () => {
     const applicationError = assignRentalAccessoriesError('rental_commitment.asset_availability_changed', 'ignored');
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    const commandBus = { execute: vi.fn().mockResolvedValue(err(applicationError)) } as CommandBus;
+    const { commandBus } = await stubCommandBus(err(applicationError));
     const controller = new AssignRentalAccessoriesHttpController(commandBus);
     const input = requestInput();
 
@@ -86,13 +80,12 @@ describe('AssignRentalAccessoriesHttpController', () => {
       await controller.assignAccessories(input.params, input.dto, input.user);
       throw new Error('Expected controller to throw');
     } catch (error) {
-      // SAFETY: The preceding expectation establishes this error subtype before subtype-specific fields are inspected.
-      const problem = error as ProblemException;
-      expect(problem.getStatus()).toBe(409);
-      expect(problem.getProblemDetails()).toMatchObject({
+      assert(error instanceof ProblemException);
+      expect(error.getStatus()).toBe(409);
+      expect(error.getProblemDetails()).toMatchObject({
         code: 'rental_commitment.asset_availability_changed',
       });
-      expect(problem.getProblemDetails()).not.toHaveProperty('availability');
+      expect(error.getProblemDetails()).not.toHaveProperty('availability');
     }
   });
 });

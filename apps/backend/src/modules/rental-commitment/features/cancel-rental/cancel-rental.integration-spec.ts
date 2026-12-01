@@ -7,7 +7,7 @@ import { TestingModule } from '@nestjs/testing';
 
 import { PrismaService } from 'src/core/database/prisma.service';
 import { V2RentalStatus } from 'src/generated/prisma/enums';
-import { createBarrier, runConcurrently } from '../../../../../test/support/concurrency';
+import { createBarrier, runConcurrently, unwrapFulfilled } from '../../../../../test/support/concurrency';
 import { createRentalCommitmentIntegrationContext } from '../../../../../test/support/integration-contexts/rental-commitment';
 import { useIntegrationTestContext } from '../../../../../test/support/integration-test-context';
 import { createTestFixtures, TestFixtures } from '../../../../../test/support/fixtures';
@@ -294,8 +294,7 @@ describe('CancelRental integration', () => {
         () => cancel(setup.tenant.id, setup.rental.rentalId),
         () => cancel(setup.tenant.id, setup.rental.rentalId),
       ]);
-      // SAFETY: The preceding status assertion establishes that this Promise.allSettled result is fulfilled before its value is inspected.
-      const results = outcomes.map((outcome) => (outcome as PromiseFulfilledResult<CancelRentalResult>).value);
+      const results = outcomes.map(unwrapFulfilled);
       expect(results.filter((result) => result.isOk())).toHaveLength(1);
       expect(
         results.filter((result) => result.isErr() && result.error.code === 'rental_commitment.rental_version_conflict'),
@@ -335,10 +334,7 @@ describe('CancelRental integration', () => {
         () =>
           commandBus.execute(new ConfirmRentalCommand(setup.tenant.id, setup.rental.rentalId, setup.rental.version)),
       ]);
-      // SAFETY: The preceding status assertion establishes that this Promise.allSettled result is fulfilled before its value is inspected.
-      const results = outcomes.map(
-        (outcome) => (outcome as PromiseFulfilledResult<CancelRentalResult | ConfirmRentalResult>).value,
-      );
+      const results = outcomes.map(unwrapFulfilled);
       expect(results.filter((result) => result.isOk())).toHaveLength(1);
       expect(
         results.filter((result) => result.isErr() && result.error.code === 'rental_commitment.rental_version_conflict'),

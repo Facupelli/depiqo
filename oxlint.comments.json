@@ -14,7 +14,18 @@
   "overrides": [
     {
       "files": ["apps/**/*.ts", "apps/**/*.tsx", "packages/**/*.ts", "packages/**/*.tsx"],
-      "rules": { "depiqo-comments/no-comments": "error" }
+      "rules": {
+        "depiqo-comments/no-comments": [
+          "error",
+          {
+            "functionalExceptions": {
+              "apps/backend/test/support/fixtures/rental-commitment-ids.fixture.ts": [
+                "// SAFETY: The named builders select the opaque brand; these fixture IDs only require a non-empty string."
+              ]
+            }
+          }
+        ]
+      }
     }
   ]
 }

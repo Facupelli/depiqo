@@ -155,7 +155,6 @@ describe('POST /rental-commitments/confirmed-rentals/:rentalId/assigned-assets/r
     const before = await fixtures.persistedState(setup.rental.rentalId);
     const requestBody = body(setup, overrides);
     if ('expectedVersion' in overrides && overrides.expectedVersion === undefined) {
-      // SAFETY: body() returns a mutable request object whose keys are strings; this case intentionally removes the required field.
       delete requestBody.expectedVersion;
     }
     const client = await login(setup.user);

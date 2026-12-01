@@ -3,7 +3,7 @@ import { STOREFRONT_TENANT_CONTEXT_HEADER_NAME } from '@repo/api-contracts';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SignJWT } from 'jose';
-import request, { type Response, type SuperAgentTest, type Test as SupertestRequest } from 'supertest';
+import request, { type Response, type Test as SupertestRequest } from 'supertest';
 
 import { Env } from '../../src/config/env.schema';
 import { CSRF_HEADER_NAME } from '../../src/modules/tenant-management/auth/shared/csrf/csrf.constants';
@@ -15,7 +15,7 @@ export type E2EStorefrontTenantContext = {
 };
 
 export type E2ETestClient = {
-  request(): SuperAgentTest;
+  request(): ReturnType<typeof request.agent>;
   withCsrf(testRequest: SupertestRequest): SupertestRequest;
   withStorefrontTenantContext(
     testRequest: SupertestRequest,

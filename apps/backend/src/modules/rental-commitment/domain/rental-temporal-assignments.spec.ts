@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AssetBlock } from './asset-block.entity';
-import { AssignedAsset, AssignedAssetId } from './assigned-asset.entity';
+import { rentalCommitmentFixtureIds } from '../../../../test/support/fixtures/rental-commitment-ids.fixture';
+import { AssignedAsset } from './assigned-asset.entity';
 import {
   CurrentAssignedAssetDemandMismatchError,
   DuplicateAssignedAssetError,
@@ -11,7 +12,6 @@ import { RentalSelectionId } from './ids/rental-selection-id';
 import { AssetBlockType, FulfillmentMethod, RentalStatus, RentableItemKind } from './rental-status';
 import { RentalSelection } from './rental-selection.entity';
 import { Rental } from './rental.aggregate';
-import { AssetId, EquipmentTypeId, RentalId } from './types/rental-commitment-ids';
 import { AssignedAssetOwnershipSnapshot } from './value-objects/assigned-asset-ownership-snapshot.value-object';
 import { RentalPeriod } from './value-objects/rental-period.value-object';
 
@@ -61,14 +61,16 @@ const confirmedPriceSnapshot = {
   total: '100.00',
 };
 
+const selectionId = RentalSelectionId.from('selection-1');
+const demandLineId = RentalDemandLineId.from('demand-1');
+
 function assignment(params: { id: string; assetId: string; effectiveFrom: Date; effectiveUntil?: Date }) {
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   return AssignedAsset.reconstitute({
-    id: params.id as AssignedAssetId,
+    id: rentalCommitmentFixtureIds.assignedAsset(params.id),
     tenantId: 'tenant-1',
     rentalId: 'rental-1',
-    rentalDemandLineId: 'demand-1' as RentalDemandLineId,
-    assetId: params.assetId as AssetId,
+    rentalDemandLineId: demandLineId,
+    assetId: rentalCommitmentFixtureIds.asset(params.assetId),
     ownershipSnapshot: tenantOwnedSnapshot,
     effectiveFrom: params.effectiveFrom,
     effectiveUntil: params.effectiveUntil,
@@ -77,9 +79,8 @@ function assignment(params: { id: string; assetId: string; effectiveFrom: Date; 
 }
 
 function reconstituteWith(assignments: AssignedAsset[], blockStart = handoff) {
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const seedResult = Rental.createConfirmed({
-    id: 'rental-1' as RentalId,
+    id: rentalCommitmentFixtureIds.rental('rental-1'),
     tenantId: 'tenant-1',
     rentalNumber: 1,
     branchId: 'branch-1',
@@ -90,7 +91,7 @@ function reconstituteWith(assignments: AssignedAsset[], blockStart = handoff) {
     confirmedPriceSnapshot,
     selections: [
       {
-        id: 'selection-1' as RentalSelectionId,
+        id: selectionId,
         rentalOfferId: 'offer-1',
         rentableItemId: 'item-1',
         rentableItemNameSnapshot: 'Camera',
@@ -100,17 +101,17 @@ function reconstituteWith(assignments: AssignedAsset[], blockStart = handoff) {
     ],
     demandLines: [
       {
-        id: 'demand-1' as RentalDemandLineId,
-        rentalSelectionId: 'selection-1' as RentalSelectionId,
-        equipmentTypeId: 'equipment-1' as EquipmentTypeId,
+        id: demandLineId,
+        rentalSelectionId: selectionId,
+        equipmentTypeId: rentalCommitmentFixtureIds.equipmentType('equipment-1'),
         equipmentTypeNameSnapshot: 'Camera',
         quantity: 1,
       },
     ],
     assignedAssets: [
       {
-        rentalDemandLineId: 'demand-1' as RentalDemandLineId,
-        assetId: 'seed' as AssetId,
+        rentalDemandLineId: demandLineId,
+        assetId: rentalCommitmentFixtureIds.asset('seed'),
         ownershipSnapshot: tenantOwnedSnapshot,
       },
     ],
@@ -173,9 +174,8 @@ describe('Rental temporal assignments', () => {
       assignment({ id: 'current-a', assetId: 'asset-a', effectiveFrom: handoff }),
     ])._unsafeUnwrap();
     const removedAt = new Date('2030-01-01T12:00:00.000Z');
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     const removedSelection = RentalSelection.reconstitute({
-      id: 'selection-history' as RentalSelectionId,
+      id: RentalSelectionId.from('selection-history'),
       tenantId: validRental.tenantId,
       rentalId: validRental.id,
       rentalOfferId: 'offer-history',
@@ -185,25 +185,23 @@ describe('Rental temporal assignments', () => {
       quantity: 1,
       removedAt,
     });
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     const removedDemandLine = RentalDemandLine.reconstitute({
-      id: 'demand-history' as RentalDemandLineId,
+      id: RentalDemandLineId.from('demand-history'),
       tenantId: validRental.tenantId,
       rentalId: validRental.id,
       rentalSelectionId: removedSelection.id,
-      equipmentTypeId: 'equipment-history' as EquipmentTypeId,
+      equipmentTypeId: rentalCommitmentFixtureIds.equipmentType('equipment-history'),
       equipmentTypeNameSnapshot: 'Historical camera',
       quantity: 1,
       removedQuantity: 1,
       removedAt,
     });
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     const invalidAssignment = AssignedAsset.reconstitute({
-      id: 'current-history' as AssignedAssetId,
+      id: rentalCommitmentFixtureIds.assignedAsset('current-history'),
       tenantId: validRental.tenantId,
       rentalId: validRental.id,
       rentalDemandLineId: removedDemandLine.id,
-      assetId: 'asset-history' as AssetId,
+      assetId: rentalCommitmentFixtureIds.asset('asset-history'),
       ownershipSnapshot: tenantOwnedSnapshot,
       effectiveFrom: handoff,
     });

@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { TestingModule } from '@nestjs/testing';
 
 import { PrismaService } from 'src/core/database/prisma.service';
-import { AssetId } from '../domain/types/rental-commitment-ids';
+import { PrismaTransactionClient } from 'src/core/database/prisma-unit-of-work';
+import { rentalCommitmentFixtureIds } from '../../../../test/support/fixtures/rental-commitment-ids.fixture';
 import { createRentalCommitmentIntegrationContext } from '../../../../test/support/integration-contexts/rental-commitment';
 import { useIntegrationTestContext } from '../../../../test/support/integration-test-context';
 import { createTestFixtures, TestFixtures } from '../../../../test/support/fixtures';
@@ -54,15 +55,16 @@ describe('RentalAssetAllocationService exact-asset availability integration', ()
     currentRentalId: string;
     assetIds: string[];
     proposed?: RentalPeriodFixture;
+    tx?: PrismaTransactionClient;
   }) {
     const targetPeriod = params.proposed ?? proposedPeriod;
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     return service.findConflictingExactAssetIds({
       tenantId: params.tenantId,
       currentRentalId: params.currentRentalId,
-      assetIds: params.assetIds as AssetId[],
+      assetIds: params.assetIds.map(rentalCommitmentFixtureIds.asset),
       periodStart: targetPeriod.start,
       periodEnd: targetPeriod.end,
+      tx: params.tx,
     });
   }
 
@@ -253,15 +255,12 @@ describe('RentalAssetAllocationService exact-asset availability integration', ()
   it('accepts the established Prisma transaction client', async () => {
     const s = await setup();
 
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     await expect(
       prisma.client.$transaction((tx) =>
-        service.findConflictingExactAssetIds({
+        conflicts({
           tenantId: s.tenant.id,
           currentRentalId: s.currentRental.rentalId,
-          assetIds: [randomUUID() as AssetId],
-          periodStart: proposedPeriod.start,
-          periodEnd: proposedPeriod.end,
+          assetIds: [randomUUID()],
           tx,
         }),
       ),

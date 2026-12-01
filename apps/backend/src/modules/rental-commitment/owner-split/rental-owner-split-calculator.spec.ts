@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { AssetBlock } from '../domain/asset-block.entity';
-import { AssignedAsset, AssignedAssetId } from '../domain/assigned-asset.entity';
+import { rentalCommitmentFixtureIds } from '../../../../test/support/fixtures/rental-commitment-ids.fixture';
+import { AssignedAsset } from '../domain/assigned-asset.entity';
 import { RentalDemandLineId } from '../domain/ids/rental-demand-line-id';
 import { RentalSelectionId } from '../domain/ids/rental-selection-id';
 import { Rental } from '../domain/rental.aggregate';
 import { AssetBlockType, FulfillmentMethod, RentalStatus, RentableItemKind } from '../domain/rental-status';
-import { AssetId, EquipmentTypeId, RentalId } from '../domain/types/rental-commitment-ids';
 import { AssignedAssetOwnershipSnapshot } from '../domain/value-objects/assigned-asset-ownership-snapshot.value-object';
 import { OwnerContractBasis } from '../domain/value-objects/owner-contract-snapshot.value-object';
 import { RentalPeriod } from '../domain/value-objects/rental-period.value-object';
@@ -16,10 +16,8 @@ import { RentalOwnerSplitCalculator } from './rental-owner-split-calculator';
 const start = new Date('2030-01-01T10:00:00.000Z');
 const handoff = new Date('2030-01-01T11:00:00.000Z');
 const end = new Date('2030-01-02T10:00:00.000Z');
-// SAFETY: These non-empty fixture identifiers are opaque domain identifiers.
-const selectionId = 'selection-1' as RentalSelectionId;
-// SAFETY: These non-empty fixture identifiers are opaque domain identifiers.
-const demandLineId = 'demand-1' as RentalDemandLineId;
+const selectionId = RentalSelectionId.from('selection-1');
+const demandLineId = RentalDemandLineId.from('demand-1');
 const tenantOwned = AssignedAssetOwnershipSnapshot.create({ kind: 'TENANT_OWNED' })._unsafeUnwrap();
 
 function thirdParty(basis = OwnerContractBasis.Net): AssignedAssetOwnershipSnapshot {
@@ -82,13 +80,12 @@ function priceSnapshot(includeLine = true) {
 }
 
 function assignedAsset(id: string, assetId: string, ownership: AssignedAssetOwnershipSnapshot, closed = false) {
-  // SAFETY: These non-empty fixture identifiers are opaque domain identifiers.
   return AssignedAsset.reconstitute({
-    id: id as AssignedAssetId,
+    id: rentalCommitmentFixtureIds.assignedAsset(id),
     tenantId: 'tenant-1',
     rentalId: 'rental-1',
     rentalDemandLineId: demandLineId,
-    assetId: assetId as AssetId,
+    assetId: rentalCommitmentFixtureIds.asset(assetId),
     ownershipSnapshot: ownership,
     effectiveFrom: start,
     effectiveUntil: closed ? handoff : undefined,
@@ -105,9 +102,8 @@ function confirmedRental(
     assignedAsset('assignment-a', 'asset-a', thirdParty()),
     assignedAsset('assignment-b', 'asset-b', tenantOwned),
   ];
-  // SAFETY: These non-empty fixture identifiers are opaque domain identifiers.
   const seed = Rental.createConfirmed({
-    id: 'rental-1' as RentalId,
+    id: rentalCommitmentFixtureIds.rental('rental-1'),
     tenantId: 'tenant-1',
     rentalNumber: 1,
     branchId: 'branch-1',
@@ -130,7 +126,7 @@ function confirmedRental(
       {
         id: demandLineId,
         rentalSelectionId: selectionId,
-        equipmentTypeId: 'equipment-1' as EquipmentTypeId,
+        equipmentTypeId: rentalCommitmentFixtureIds.equipmentType('equipment-1'),
         equipmentTypeNameSnapshot: 'Camera',
         quantity: 2,
       },

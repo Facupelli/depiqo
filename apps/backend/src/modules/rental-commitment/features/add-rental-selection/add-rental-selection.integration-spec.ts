@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { CommandBus } from '@nestjs/cqrs';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TestingModule } from '@nestjs/testing';
@@ -11,6 +11,7 @@ import { createRentalCommitmentIntegrationContext } from '../../../../../test/su
 import { useIntegrationTestContext } from '../../../../../test/support/integration-test-context';
 import { createTestFixtures, TestFixtures } from '../../../../../test/support/fixtures';
 import { utcDate } from '../../../../../test/support/time';
+import { ConfirmedPriceSnapshot } from '../../domain/value-objects/confirmed-price-snapshot.value-object';
 import { ConfirmedRentalFixtures } from '../../testing/confirmed-rental.fixtures';
 import { AddRentalSelectionCommand } from './add-rental-selection.command';
 import { AddRentalSelectionResult } from './add-rental-selection.handler';
@@ -164,17 +165,13 @@ describe('AddRentalSelection integration', () => {
     expect(blockPeriod.start).toEqual(lightAssignment.effectiveFrom);
     expect(blockPeriod.end).toEqual(new Date(after.rental.periodEnd.getTime() + 15 * 60_000));
 
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    const priceSnapshot = after.rental.priceSnapshot as {
-      final: { lines: Array<{ rentalSelectionId: string; chargedUnits: number }> };
-      durationPolicySnapshot?: unknown;
-      manualPricingAdjustment?: unknown;
-    };
-    expect(priceSnapshot.final.lines.map((line) => line.rentalSelectionId)).toEqual(
-      expect.arrayContaining([before.rental.selections[0].id, lightSelection.id]),
-    );
-    expect(priceSnapshot.final.lines[0].chargedUnits).toBe(priceSnapshot.final.lines[1].chargedUnits);
-    expect(priceSnapshot).not.toHaveProperty('manualPricingAdjustment');
+    const persistedPriceSnapshot = after.rental.priceSnapshot;
+    const { lines } = ConfirmedPriceSnapshot.create(persistedPriceSnapshot)._unsafeUnwrap().snapshot.final;
+    const cameraPrice = lines.find((line) => line.rentalSelectionId === before.rental.selections[0].id);
+    const lightPrice = lines.find((line) => line.rentalSelectionId === lightSelection.id);
+    assert(cameraPrice && lightPrice, 'Expected pricing lines for both rental selections');
+    expect(cameraPrice.chargedUnits).toBe(lightPrice.chargedUnits);
+    expect(persistedPriceSnapshot).not.toHaveProperty('manualPricingAdjustment');
     expect(await fixtures.accessoryState(setup.rental.rentalId)).toEqual(accessoryBefore);
     expect(after.rental.ownerSplits).toEqual([
       expect.objectContaining({

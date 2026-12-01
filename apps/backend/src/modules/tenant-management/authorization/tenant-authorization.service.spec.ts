@@ -10,14 +10,14 @@ describe('TenantAuthorizationService', () => {
 
   function createService(initialUser: ReturnType<typeof userWithRole> | null) {
     let user = initialUser;
-    const findFirst = vi.fn().mockImplementation(async () => user);
-    const findMany = vi.fn().mockImplementation(async () => user?.tenantRole.permissions ?? []);
+    type Client = ConstructorParameters<typeof TenantAuthorizationService>[0]['client'];
+    const findFirst = vi.fn<Client['v2TenantUser']['findFirst']>(async () => user?.record ?? null);
+    const findMany = vi.fn<Client['v2TenantRolePermission']['findMany']>(async () => user?.permissions ?? []);
 
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
     return {
       service: new TenantAuthorizationService({
         client: { v2TenantUser: { findFirst }, v2TenantRolePermission: { findMany } },
-      } as never),
+      }),
       findFirst,
       findMany,
       setUser(nextUser: ReturnType<typeof userWithRole> | null) {
@@ -34,13 +34,15 @@ describe('TenantAuthorizationService', () => {
   }) {
     const roleId = input?.roleId ?? 'role-1';
     return {
-      roleId,
-      tenantRole: {
-        id: roleId,
-        name: input?.roleName ?? 'Operations',
-        systemRole: input?.systemRole ?? null,
-        permissions: (input?.permissions ?? []).map((permission) => ({ permission })),
+      record: {
+        roleId,
+        tenantRole: {
+          id: roleId,
+          name: input?.roleName ?? 'Operations',
+          systemRole: input?.systemRole ?? null,
+        },
       },
+      permissions: (input?.permissions ?? []).map((permission) => ({ permission })),
     };
   }
 

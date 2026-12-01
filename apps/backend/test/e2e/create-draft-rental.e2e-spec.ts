@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, assert, beforeAll, describe, expect, it } from 'vitest';
 
 import { randomUUID } from 'node:crypto';
 
@@ -69,8 +69,8 @@ describe('POST /rental-commitments/draft-rentals', () => {
       .expect(201);
     expect(response.body).toEqual({ data: { id: expect.any(String) } });
 
-    // SAFETY: The preceding test setup and assertions establish this value shape before the test inspects it.
-    const rentalId = response.body.data.id as string;
+    const rentalId: unknown = response.body?.data?.id;
+    assert(typeof rentalId === 'string', 'Expected a draft rental ID in the response');
     const rental = await prisma.client.v2Rental.findUniqueOrThrow({
       where: { id: rentalId },
       include: { selections: true, demandLines: true, assignedAssets: true, ownerSplits: true },
@@ -338,8 +338,8 @@ describe('POST /rental-commitments/draft-rentals', () => {
         deliveryDetails: { address: 'Ignored address', locationId: 'ignored-location-id' },
       })
       .expect(201);
-    // SAFETY: The preceding test setup and assertions establish this value shape before the test inspects it.
-    const rentalId = response.body.data.id as string;
+    const rentalId: unknown = response.body?.data?.id;
+    assert(typeof rentalId === 'string', 'Expected a draft rental ID in the response');
     expect(await prisma.client.v2RentalDeliveryDetails.findUnique({ where: { rentalOrderId: rentalId } })).toBeNull();
   });
 

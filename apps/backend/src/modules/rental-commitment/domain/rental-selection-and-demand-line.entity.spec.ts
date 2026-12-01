@@ -5,14 +5,14 @@ import { RentalSelection } from './rental-selection.entity';
 import { RentableItemKind } from './rental-status';
 import { RentalDemandLineId } from './ids/rental-demand-line-id';
 import { RentalSelectionId } from './ids/rental-selection-id';
-import { EquipmentTypeId } from './types/rental-commitment-ids';
+import { rentalCommitmentFixtureIds } from '../../../../test/support/fixtures/rental-commitment-ids.fixture';
 
 describe('Rental selection and demand line local transitions', () => {
   const createdAt = new Date('2026-08-20T09:00:00.000Z');
   const removedAt = new Date('2026-08-21T09:00:00.000Z');
   const laterRemoval = new Date('2026-08-22T09:00:00.000Z');
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
-  const selectionId = 'selection-1' as RentalSelectionId;
+  const selectionId = RentalSelectionId.from('selection-1');
+  const equipmentTypeId = rentalCommitmentFixtureIds.equipmentType('equipment-1');
 
   const selection = () =>
     RentalSelection.reconstitute({
@@ -29,14 +29,13 @@ describe('Rental selection and demand line local transitions', () => {
       removedAt,
     });
 
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const demandLine = () =>
     RentalDemandLine.reconstitute({
-      id: 'demand-1' as RentalDemandLineId,
+      id: RentalDemandLineId.from('demand-1'),
       tenantId: 'tenant-1',
       rentalId: 'rental-1',
       rentalSelectionId: selectionId,
-      equipmentTypeId: 'equipment-1' as EquipmentTypeId,
+      equipmentTypeId,
       equipmentTypeNameSnapshot: 'Camera',
       quantity: 1,
       removedQuantity: 1,
@@ -44,14 +43,13 @@ describe('Rental selection and demand line local transitions', () => {
       removedAt,
     });
 
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const reconstituteDemandLine = (removedQuantity: number, lineRemovedAt?: Date) =>
     RentalDemandLine.reconstitute({
-      id: 'demand-state' as RentalDemandLineId,
+      id: RentalDemandLineId.from('demand-state'),
       tenantId: 'tenant-1',
       rentalId: 'rental-1',
       rentalSelectionId: selectionId,
-      equipmentTypeId: 'equipment-1' as EquipmentTypeId,
+      equipmentTypeId,
       equipmentTypeNameSnapshot: 'Camera',
       quantity: 3,
       removedQuantity,
@@ -90,12 +88,11 @@ describe('Rental selection and demand line local transitions', () => {
   });
 
   it('creates demand lines as fully operational', () => {
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     const created = RentalDemandLine.create({
       tenantId: 'tenant-1',
       rentalId: 'rental-1',
       rentalSelectionId: selectionId,
-      equipmentTypeId: 'equipment-1' as EquipmentTypeId,
+      equipmentTypeId,
       equipmentTypeNameSnapshot: 'Camera',
       quantity: 3,
     })._unsafeUnwrap();

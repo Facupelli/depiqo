@@ -1,22 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { Prisma } from 'src/generated/prisma/client';
 
-import { AssignedAsset, AssignedAssetId } from '../domain/assigned-asset.entity';
+import { rentalCommitmentFixtureIds } from '../../../../test/support/fixtures/rental-commitment-ids.fixture';
+import { AssignedAsset } from '../domain/assigned-asset.entity';
 import { RentalDemandLine } from '../domain/rental-demand-line.entity';
 import { RentalDemandLineId } from '../domain/ids/rental-demand-line-id';
 import { RentalSelectionId } from '../domain/ids/rental-selection-id';
-import { AssetId, EquipmentTypeId } from '../domain/types/rental-commitment-ids';
 import { AssignedAssetOwnershipSnapshot } from '../domain/value-objects/assigned-asset-ownership-snapshot.value-object';
 import { RentalMapper, RentalPersistenceRecord } from './rental.mapper';
 
 describe('RentalMapper demand-line persistence', () => {
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const partialLine = RentalDemandLine.reconstitute({
-    id: 'demand-1' as RentalDemandLineId,
+    id: RentalDemandLineId.from('demand-1'),
     tenantId: 'tenant-1',
     rentalId: 'rental-1',
-    rentalSelectionId: 'selection-1' as RentalSelectionId,
-    equipmentTypeId: 'equipment-1' as EquipmentTypeId,
+    rentalSelectionId: RentalSelectionId.from('selection-1'),
+    equipmentTypeId: rentalCommitmentFixtureIds.equipmentType('equipment-1'),
     equipmentTypeNameSnapshot: 'Camera',
     quantity: 3,
     removedQuantity: 1,
@@ -97,13 +96,12 @@ describe('RentalMapper demand-line persistence', () => {
 
 describe('RentalMapper assigned asset persistence', () => {
   it('preserves temporal fields, identity, and createdAt for delete-and-recreate persistence', () => {
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     const assignment = AssignedAsset.reconstitute({
-      id: 'assignment-1' as AssignedAssetId,
+      id: rentalCommitmentFixtureIds.assignedAsset('assignment-1'),
       tenantId: 'tenant-1',
       rentalId: 'rental-1',
-      rentalDemandLineId: 'demand-1' as RentalDemandLineId,
-      assetId: 'asset-1' as AssetId,
+      rentalDemandLineId: RentalDemandLineId.from('demand-1'),
+      assetId: rentalCommitmentFixtureIds.asset('asset-1'),
       ownershipSnapshot: AssignedAssetOwnershipSnapshot.create({ kind: 'TENANT_OWNED' })._unsafeUnwrap(),
       effectiveFrom: new Date('2030-01-01T10:00:00.000Z'),
       effectiveUntil: new Date('2030-01-01T11:00:00.000Z'),

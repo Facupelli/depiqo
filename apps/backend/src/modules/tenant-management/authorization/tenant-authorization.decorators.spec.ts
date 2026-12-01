@@ -21,7 +21,7 @@ describe('tenant authorization decorators', () => {
     @RequirePermission(TenantPermission.RentalsConfirm)
     class TestController {}
 
-    expect(requirementOn(TestController)).toEqual({
+    expectRequirementOn(TestController, {
       type: 'ONE',
       permission: TenantPermission.RentalsConfirm,
     });
@@ -31,7 +31,7 @@ describe('tenant authorization decorators', () => {
     @RequireAnyPermission(TenantPermission.RentalsProposalsManage, TenantPermission.ProductsRead)
     class TestController {}
 
-    expect(requirementOn(TestController)).toEqual({
+    expectRequirementOn(TestController, {
       type: 'ANY',
       permissions: [TenantPermission.RentalsProposalsManage, TenantPermission.ProductsRead],
     });
@@ -41,7 +41,7 @@ describe('tenant authorization decorators', () => {
     @RequireAllPermissions(TenantPermission.ProductsManage, TenantPermission.ProductsAvailabilityManage)
     class TestController {}
 
-    expect(requirementOn(TestController)).toEqual({
+    expectRequirementOn(TestController, {
       type: 'ALL',
       permissions: [TenantPermission.ProductsManage, TenantPermission.ProductsAvailabilityManage],
     });
@@ -69,7 +69,7 @@ describe('tenant authorization decorators', () => {
     @AuthorizationExempt()
     class TestController {}
 
-    expect(requirementOn(TestController)).toEqual({ type: 'EXEMPT' });
+    expectRequirementOn(TestController, { type: 'EXEMPT' });
   });
 
   it('stores conditional authorization distinctly from an exemption', () => {
@@ -79,20 +79,18 @@ describe('tenant authorization decorators', () => {
     @AuthorizationExempt()
     class ExemptController {}
 
-    expect(requirementOn(ConditionalController)).toEqual({ type: 'CONDITIONAL' });
-    expect(requirementOn(ConditionalController)).not.toEqual(requirementOn(ExemptController));
+    expectRequirementOn(ConditionalController, { type: 'CONDITIONAL' });
+    expectRequirementOn(ExemptController, { type: 'EXEMPT' });
   });
 
   it('rejects an empty any-of declaration at runtime', () => {
-    // SAFETY: The preceding test setup and assertions establish this value shape before the test inspects it.
-    expect(() => (RequireAnyPermission as (...permissions: TenantPermission[]) => ClassDecorator)()).toThrow(
+    expect(() => Reflect.apply(RequireAnyPermission, undefined, [])).toThrow(
       'RequireAnyPermission requires at least one tenant permission.',
     );
   });
 
   it('rejects an empty all-of declaration at runtime', () => {
-    // SAFETY: The preceding test setup and assertions establish this value shape before the test inspects it.
-    expect(() => (RequireAllPermissions as (...permissions: TenantPermission[]) => ClassDecorator)()).toThrow(
+    expect(() => Reflect.apply(RequireAllPermissions, undefined, [])).toThrow(
       'RequireAllPermissions requires at least one tenant permission.',
     );
   });
@@ -107,10 +105,8 @@ describe('tenant authorization decorators', () => {
     }).toThrow('Only one tenant authorization declaration may be applied to the same target.');
   });
 
-  function requirementOn(target: Parameters<ClassDecorator>[0]): TenantAuthorizationRequirement | undefined {
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    return Reflect.getOwnMetadata(TENANT_AUTHORIZATION_REQUIREMENT_KEY, target) as
-      | TenantAuthorizationRequirement
-      | undefined;
+  function expectRequirementOn(target: Parameters<ClassDecorator>[0], expected: TenantAuthorizationRequirement): void {
+    const metadata: unknown = Reflect.getOwnMetadata(TENANT_AUTHORIZATION_REQUIREMENT_KEY, target);
+    expect(metadata).toEqual(expected);
   }
 });

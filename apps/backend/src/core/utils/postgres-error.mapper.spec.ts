@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import {
   isPrismaRawQueryPostgresDeadlock,
   isUniqueConstraintViolation,
@@ -136,9 +136,8 @@ function expectMappedExclusionViolation(error: unknown): void {
     mapPostgresError(error);
     throw new Error('Expected mapPostgresError to throw.');
   } catch (mappedError) {
-    expect(mappedError).toBeInstanceOf(PostgresExclusionViolationError);
-    // SAFETY: The preceding expectation establishes this error subtype before subtype-specific fields are inspected.
-    expect((mappedError as PostgresExclusionViolationError).cause).toBe(error);
+    assert.instanceOf(mappedError, PostgresExclusionViolationError);
+    expect(mappedError.cause).toBe(error);
   }
 }
 

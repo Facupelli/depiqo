@@ -1,17 +1,15 @@
-import { describe, expect, it, vi, type Mocked } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TenantPermission } from '@repo/api-contracts';
-import {
-  ExecutionContext,
-  ForbiddenException,
-  type Type,
-  InternalServerErrorException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ForbiddenException, type Type, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { err, ok } from 'neverthrow';
 
 import { IS_PUBLIC_KEY } from 'src/core/decorators/public.decorator';
-import { AUTH_ACTOR_TYPES, type AuthActor } from 'src/modules/tenant-management/auth/shared/auth.types';
+import type { AuthActor } from 'src/modules/tenant-management/auth/shared/auth.types';
+import { createTenantCustomerActorFixture } from '../../../../test/support/fixtures/tenant-customer-actor.fixture';
+import { createTenantUserActorFixture } from '../../../../test/support/fixtures/tenant-user-actor.fixture';
+import { mockTenantAuthorization } from '../../../../test/support/mock-tenant-authorization';
 
 import {
   AuthorizationExempt,
@@ -21,25 +19,16 @@ import {
   RequirePermission,
 } from './tenant-authorization.decorators';
 import { TenantAuthorizationHttpEnforcer } from './tenant-authorization-http.enforcer';
-import { TenantAuthorization } from './tenant-authorization.public-api';
 import { TenantAuthorizationGuard } from './tenant-authorization.guard';
 
 describe('TenantAuthorizationGuard', () => {
-  // SAFETY: This fixture supplies every field read by the unit under test; omitted members are outside this test path.
-  const tenantUser = {
-    actorType: AUTH_ACTOR_TYPES.TENANT_USER,
-    id: 'user-1',
-    tenantId: 'tenant-1',
-  } as AuthActor;
+  const tenantUser = createTenantUserActorFixture({ id: 'user-1', tenantId: 'tenant-1' });
+  const tenantCustomer = createTenantCustomerActorFixture({ id: 'customer-1', tenantId: 'tenant-1' });
 
-  function fixture(actor: AuthActor | undefined = tenantUser, authenticated = true) {
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    const tenantAuthorization = {
-      getEffectivePermissions: vi.fn(),
-      hasPermission: vi.fn(),
-      hasAnyPermission: vi.fn(),
-      hasAllPermissions: vi.fn(),
-    } as Mocked<TenantAuthorization>;
+  function fixture(
+    { actor, authenticated = true }: { actor?: AuthActor; authenticated?: boolean } = { actor: tenantUser },
+  ) {
+    const tenantAuthorization = mockTenantAuthorization();
     const guard = new TenantAuthorizationGuard(
       new Reflector(),
       new TenantAuthorizationHttpEnforcer(tenantAuthorization),
@@ -51,16 +40,10 @@ describe('TenantAuthorizationGuard', () => {
       contextFor(handler: () => void, controller: Type<unknown> = class TestController {}) {
         const request = {
           user: actor,
-          isAuthenticated: vi.fn().mockReturnValue(authenticated),
+          isAuthenticated: () => authenticated,
         };
-        // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-        const context = {
-          getHandler: () => handler,
-          getClass: () => controller,
-          switchToHttp: () => ({ getRequest: () => request }),
-        } as ExecutionContext;
-
-        return { context, request };
+        const context = new ExecutionContextHost([request], controller, handler);
+        return { context };
       },
     };
   }
@@ -170,13 +153,7 @@ describe('TenantAuthorizationGuard', () => {
   });
 
   it('allows an authenticated tenant customer when tenant authorization metadata is missing', async () => {
-    // SAFETY: This fixture supplies every field read by the unit under test; omitted members are outside this test path.
-    const customer = {
-      actorType: AUTH_ACTOR_TYPES.TENANT_CUSTOMER,
-      id: 'customer-1',
-      tenantId: 'tenant-1',
-    } as AuthActor;
-    const test = fixture(customer);
+    const test = fixture({ actor: tenantCustomer });
     const handler = () => undefined;
 
     await expect(test.guard.canActivate(test.contextFor(handler).context)).resolves.toBe(true);
@@ -186,7 +163,7 @@ describe('TenantAuthorizationGuard', () => {
   });
 
   it('returns 401 when authorization metadata and the authenticated actor are missing', async () => {
-    const test = fixture(undefined, false);
+    const test = fixture({ authenticated: false });
     const handler = () => undefined;
 
     await expect(test.guard.canActivate(test.contextFor(handler).context)).rejects.toBeInstanceOf(
@@ -221,13 +198,7 @@ describe('TenantAuthorizationGuard', () => {
   });
 
   it('fails safely when a tenant-customer actor reaches a declared requirement', async () => {
-    // SAFETY: This fixture supplies every field read by the unit under test; omitted members are outside this test path.
-    const customer = {
-      actorType: AUTH_ACTOR_TYPES.TENANT_CUSTOMER,
-      id: 'customer-1',
-      tenantId: 'tenant-1',
-    } as AuthActor;
-    const test = fixture(customer);
+    const test = fixture({ actor: tenantCustomer });
     const handler = () => undefined;
     RequirePermission(TenantPermission.ProductsRead)(handler);
 
@@ -235,18 +206,30 @@ describe('TenantAuthorizationGuard', () => {
     expect(test.tenantAuthorization.hasPermission).not.toHaveBeenCalled();
   });
 
-  it('defensively returns 401 when a declared requirement is reached without authentication', async () => {
-    const test = fixture(undefined, false);
+  it('returns 401 when an unauthenticated request reaches a declared requirement', async () => {
+    const test = fixture({ actor: tenantUser, authenticated: false });
     const handler = () => undefined;
     RequirePermission(TenantPermission.ProductsRead)(handler);
 
     await expect(test.guard.canActivate(test.contextFor(handler).context)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+    expect(test.tenantAuthorization.hasPermission).not.toHaveBeenCalled();
+  });
+
+  it('returns 401 when a request reports authentication but has no actor', async () => {
+    const test = fixture({ authenticated: true });
+    const handler = () => undefined;
+    RequirePermission(TenantPermission.ProductsRead)(handler);
+
+    await expect(test.guard.canActivate(test.contextFor(handler).context)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(test.tenantAuthorization.hasPermission).not.toHaveBeenCalled();
   });
 
   it('preserves public-route behavior even when permission metadata is present', async () => {
-    const test = fixture(undefined, false);
+    const test = fixture({ authenticated: false });
     const handler = () => undefined;
     RequirePermission(TenantPermission.ProductsRead)(handler);
     Reflect.defineMetadata(IS_PUBLIC_KEY, true, handler);
@@ -256,16 +239,13 @@ describe('TenantAuthorizationGuard', () => {
   });
 
   it('never reads the legacy scalar role', async () => {
-    // SAFETY: This fixture supplies every field read by the unit under test; omitted members are outside this test path.
     const actor = {
-      actorType: AUTH_ACTOR_TYPES.TENANT_USER,
-      id: 'user-1',
-      tenantId: 'tenant-1',
+      ...tenantUser,
       get role(): never {
         throw new Error('legacy role was read');
       },
-    } as AuthActor;
-    const test = fixture(actor);
+    };
+    const test = fixture({ actor });
     test.tenantAuthorization.hasPermission.mockResolvedValue(ok(true));
     const handler = () => undefined;
     RequirePermission(TenantPermission.ProductsRead)(handler);

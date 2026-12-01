@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { TenantPermission } from '@repo/api-contracts';
 import { err, ok, type Result } from 'neverthrow';
 
 import { PrismaService } from 'src/core/database/prisma.service';
+import type { Prisma } from 'src/generated/prisma/client';
 import { V2TenantSystemRole } from 'src/generated/prisma/enums';
 
 import {
@@ -13,9 +14,33 @@ import {
 } from './tenant-authorization.public-api';
 import { ALL_TENANT_PERMISSIONS, parseTenantPermission } from './tenant-permission.registry';
 
+const tenantUserRoleSelect = {
+  roleId: true,
+  tenantRole: { select: { id: true, name: true, systemRole: true } },
+} satisfies Prisma.V2TenantUserSelect;
+
+const rolePermissionSelect = { permission: true } satisfies Prisma.V2TenantRolePermissionSelect;
+
+interface TenantAuthorizationPrisma {
+  client: {
+    v2TenantUser: {
+      findFirst(
+        args: Required<Pick<Prisma.V2TenantUserFindFirstArgs, 'where'>> & { select: typeof tenantUserRoleSelect },
+      ): Promise<Prisma.V2TenantUserGetPayload<{ select: typeof tenantUserRoleSelect }> | null>;
+    };
+    v2TenantRolePermission: {
+      findMany(
+        args: Required<Pick<Prisma.V2TenantRolePermissionFindManyArgs, 'where'>> & {
+          select: typeof rolePermissionSelect;
+        },
+      ): Promise<Prisma.V2TenantRolePermissionGetPayload<{ select: typeof rolePermissionSelect }>[]>;
+    };
+  };
+}
+
 @Injectable()
 export class TenantAuthorizationService extends TenantAuthorization {
-  constructor(private readonly prisma: PrismaService) {
+  constructor(@Inject(PrismaService) private readonly prisma: TenantAuthorizationPrisma) {
     super();
   }
 
@@ -27,16 +52,7 @@ export class TenantAuthorizationService extends TenantAuthorization {
         id: subject.tenantUserId,
         tenantId: subject.tenantId,
       },
-      select: {
-        roleId: true,
-        tenantRole: {
-          select: {
-            id: true,
-            name: true,
-            systemRole: true,
-          },
-        },
-      },
+      select: tenantUserRoleSelect,
     });
 
     if (!tenantUser) {
@@ -72,7 +88,7 @@ export class TenantAuthorizationService extends TenantAuthorization {
           tenantId: subject.tenantId,
         },
       },
-      select: { permission: true },
+      select: rolePermissionSelect,
     });
 
     try {

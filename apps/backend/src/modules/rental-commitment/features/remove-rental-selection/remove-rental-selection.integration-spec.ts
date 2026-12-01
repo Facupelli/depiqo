@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { CommandBus } from '@nestjs/cqrs';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TestingModule } from '@nestjs/testing';
@@ -107,13 +107,18 @@ describe('RemoveRentalSelection integration', () => {
     expect(parsePostgresRange(releasedBlock.period).end).toEqual(
       new Date(removedSelection.removedAt!.getTime() + 15 * 60_000),
     );
-    // SAFETY: The fixture or preceding response assertions establish this object shape before these fields are inspected.
-    const price = after.rental.priceSnapshot as {
-      final: { lines: Array<{ rentalSelectionId: string }> };
-      manualAdjustment?: unknown;
-    };
-    expect(price.final.lines.map((line) => line.rentalSelectionId)).not.toContain(target.id);
-    expect(price.manualAdjustment).toBeUndefined();
+    const price = after.rental.priceSnapshot;
+    assert(price !== null && typeof price === 'object' && 'final' in price, 'Expected a final price snapshot');
+    const { final } = price;
+    assert(final !== null && typeof final === 'object' && 'lines' in final && Array.isArray(final.lines));
+    const lines: unknown[] = final.lines;
+    const pricedSelectionIds = lines.map((line) => {
+      assert(line !== null && typeof line === 'object' && 'rentalSelectionId' in line);
+      assert(typeof line.rentalSelectionId === 'string');
+      return line.rentalSelectionId;
+    });
+    expect(pricedSelectionIds).not.toContain(target.id);
+    expect(price).not.toHaveProperty('manualAdjustment');
     expect(after.rental.ownerSplits.every((split) => split.rentalSelectionId !== target.id)).toBe(true);
     expect(await fixtures.accessoryState(rental.rentalId)).toEqual(accessoryBefore);
     expect(events).toHaveLength(1);

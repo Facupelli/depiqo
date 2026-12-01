@@ -19,7 +19,8 @@ import { RentalDemandLine } from './rental-demand-line.entity';
 import { RentalSelection } from './rental-selection.entity';
 import { FulfillmentMethod, RentalStatus, RentableItemKind } from './rental-status';
 import { Rental } from './rental.aggregate';
-import { AssetId, EquipmentTypeId, RentalId } from './types/rental-commitment-ids';
+import { rentalCommitmentFixtureIds } from '../../../../test/support/fixtures/rental-commitment-ids.fixture';
+import type { AssetId } from './types/rental-commitment-ids';
 import { AssignedAssetOwnershipSnapshot } from './value-objects/assigned-asset-ownership-snapshot.value-object';
 import { RentalPeriod } from './value-objects/rental-period.value-object';
 
@@ -28,31 +29,26 @@ const end = new Date('2030-01-12T18:00:00.000Z');
 const beforeStart = new Date('2030-01-09T10:00:00.000Z');
 const duringRental = new Date('2030-01-11T12:00:00.000Z');
 const laterRemoval = new Date('2030-01-11T14:00:00.000Z');
-// SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
-const packageSelectionId = 'package-selection' as RentalSelectionId;
-// SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
-const singleSelectionId = 'single-selection' as RentalSelectionId;
-// SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
-const lightDemandId = 'light-demand' as RentalDemandLineId;
-// SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
-const standDemandId = 'stand-demand' as RentalDemandLineId;
-// SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
-const cameraDemandId = 'camera-demand' as RentalDemandLineId;
+const packageSelectionId = RentalSelectionId.from('package-selection');
+const singleSelectionId = RentalSelectionId.from('single-selection');
+const lightDemandId = RentalDemandLineId.from('light-demand');
+const standDemandId = RentalDemandLineId.from('stand-demand');
+const cameraDemandId = RentalDemandLineId.from('camera-demand');
 const tenantOwnership = AssignedAssetOwnershipSnapshot.create({ kind: 'TENANT_OWNED' })._unsafeUnwrap();
 
 interface AssetIdsByDemandLineId {
   [demandLineId: string]: AssetId;
 }
 
+const { asset: fixtureAssetId } = rentalCommitmentFixtureIds;
+
 function assetIdFor(demandLineId: string): AssetId {
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const assetIds: AssetIdsByDemandLineId = {
-    [lightDemandId]: 'light-asset' as AssetId,
-    [standDemandId]: 'stand-asset' as AssetId,
-    [cameraDemandId]: 'camera-asset' as AssetId,
+    [lightDemandId]: fixtureAssetId('light-asset'),
+    [standDemandId]: fixtureAssetId('stand-asset'),
+    [cameraDemandId]: fixtureAssetId('camera-asset'),
   };
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
-  return assetIds[demandLineId] ?? ('missing-asset' as AssetId);
+  return assetIds[demandLineId] ?? fixtureAssetId('missing-asset');
 }
 
 const pricePayload = {
@@ -83,9 +79,8 @@ const confirmedPriceSnapshot = {
 };
 
 function createConfirmed(lightQuantity = 1, compositeKind = RentableItemKind.Package): Rental {
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   return Rental.createConfirmed({
-    id: 'rental-1' as RentalId,
+    id: rentalCommitmentFixtureIds.rental('rental-1'),
     tenantId: 'tenant-1',
     rentalNumber: 1,
     branchId: 'branch-1',
@@ -116,21 +111,21 @@ function createConfirmed(lightQuantity = 1, compositeKind = RentableItemKind.Pac
       {
         id: lightDemandId,
         rentalSelectionId: packageSelectionId,
-        equipmentTypeId: 'light-type' as EquipmentTypeId,
+        equipmentTypeId: rentalCommitmentFixtureIds.equipmentType('light-type'),
         equipmentTypeNameSnapshot: 'Light',
         quantity: lightQuantity,
       },
       {
         id: standDemandId,
         rentalSelectionId: packageSelectionId,
-        equipmentTypeId: 'stand-type' as EquipmentTypeId,
+        equipmentTypeId: rentalCommitmentFixtureIds.equipmentType('stand-type'),
         equipmentTypeNameSnapshot: 'Stand',
         quantity: 1,
       },
       {
         id: cameraDemandId,
         rentalSelectionId: singleSelectionId,
-        equipmentTypeId: 'camera-type' as EquipmentTypeId,
+        equipmentTypeId: rentalCommitmentFixtureIds.equipmentType('camera-type'),
         equipmentTypeNameSnapshot: 'Camera',
         quantity: 1,
       },
@@ -138,11 +133,15 @@ function createConfirmed(lightQuantity = 1, compositeKind = RentableItemKind.Pac
     assignedAssets: [
       ...Array.from({ length: lightQuantity }, (_, index) => ({
         rentalDemandLineId: lightDemandId,
-        assetId: (index === 0 ? 'light-asset' : `light-asset-${index + 1}`) as AssetId,
+        assetId: fixtureAssetId(index === 0 ? 'light-asset' : `light-asset-${index + 1}`),
         ownershipSnapshot: tenantOwnership,
       })),
-      { rentalDemandLineId: standDemandId, assetId: 'stand-asset' as AssetId, ownershipSnapshot: tenantOwnership },
-      { rentalDemandLineId: cameraDemandId, assetId: 'camera-asset' as AssetId, ownershipSnapshot: tenantOwnership },
+      { rentalDemandLineId: standDemandId, assetId: fixtureAssetId('stand-asset'), ownershipSnapshot: tenantOwnership },
+      {
+        rentalDemandLineId: cameraDemandId,
+        assetId: fixtureAssetId('camera-asset'),
+        ownershipSnapshot: tenantOwnership,
+      },
     ],
   })._unsafeUnwrap();
 }
@@ -277,12 +276,11 @@ describe('Confirmed package demand line removal', () => {
     const unrelatedAssignment = rental.currentAssignedAssets.find((item) => item.assetId === 'stand-asset');
     const unrelatedBlock = rental.assetBlocks.find((item) => item.assetId === 'stand-asset');
 
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     rental
       .removeConfirmedPackageDemandLine({
         demandLineId: lightDemandId,
         quantity: 2,
-        releaseAssetIds: ['light-asset' as AssetId, 'light-asset-2' as AssetId],
+        releaseAssetIds: [fixtureAssetId('light-asset'), fixtureAssetId('light-asset-2')],
         operationTime: duringRental,
       })
       ._unsafeUnwrap();
@@ -348,35 +346,32 @@ describe('Confirmed package demand line removal', () => {
           ._unsafeUnwrapErr(),
       ).toEqual(new InvalidPackageDemandLineRemovalQuantityError(lightDemandId, quantity));
     }
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     expect(
       operationalRental
         .removeConfirmedPackageDemandLine({
           demandLineId: lightDemandId,
           quantity: 2,
-          releaseAssetIds: ['light-asset' as AssetId],
+          releaseAssetIds: [fixtureAssetId('light-asset')],
           operationTime: beforeStart,
         })
         ._unsafeUnwrapErr(),
     ).toEqual(new ReleaseAssetCountMismatchError(2, 1));
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     expect(
       operationalRental
         .removeConfirmedPackageDemandLine({
           demandLineId: lightDemandId,
           quantity: 2,
-          releaseAssetIds: ['light-asset' as AssetId, 'light-asset' as AssetId],
+          releaseAssetIds: [fixtureAssetId('light-asset'), fixtureAssetId('light-asset')],
           operationTime: beforeStart,
         })
         ._unsafeUnwrapErr(),
     ).toEqual(new DuplicateReleaseAssetIdsError());
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     expect(
       operationalRental
         .removeConfirmedPackageDemandLine({
           demandLineId: lightDemandId,
           quantity: 1,
-          releaseAssetIds: ['stand-asset' as AssetId],
+          releaseAssetIds: [fixtureAssetId('stand-asset')],
           operationTime: beforeStart,
         })
         ._unsafeUnwrapErr(),
@@ -393,11 +388,10 @@ describe('Confirmed package demand line removal', () => {
       ._unsafeUnwrap();
 
     for (const demandLineId of [lightDemandId, 'missing-demand']) {
-      // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
       const result = rental.removeConfirmedPackageDemandLine({
         demandLineId,
         quantity: 1,
-        releaseAssetIds: ['missing-asset' as AssetId],
+        releaseAssetIds: [fixtureAssetId('missing-asset')],
         operationTime: beforeStart,
       });
       expect(result._unsafeUnwrapErr()).toBeInstanceOf(RentalDemandLineNotFoundError);
@@ -500,10 +494,9 @@ describe('Confirmed package demand line removal', () => {
 });
 
 describe('Confirmed package demand line restoration', () => {
-  // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
   const restoredAssignment = (assetId = 'restored-light-asset') => ({
     rentalDemandLineId: lightDemandId,
-    assetId: assetId as AssetId,
+    assetId: fixtureAssetId(assetId),
     ownershipSnapshot: tenantOwnership,
   });
 
@@ -538,12 +531,11 @@ describe('Confirmed package demand line restoration', () => {
 
   it('partially restores a partially suppressed current line with only delta participation', () => {
     const rental = createConfirmed(3);
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     rental
       .removeConfirmedPackageDemandLine({
         demandLineId: lightDemandId,
         quantity: 2,
-        releaseAssetIds: ['light-asset' as AssetId, 'light-asset-2' as AssetId],
+        releaseAssetIds: [fixtureAssetId('light-asset'), fixtureAssetId('light-asset-2')],
         operationTime: beforeStart,
       })
       ._unsafeUnwrap();
@@ -574,12 +566,15 @@ describe('Confirmed package demand line restoration', () => {
 
   it('partially restores a fully removed line', () => {
     const rental = createConfirmed(3);
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     rental
       .removeConfirmedPackageDemandLine({
         demandLineId: lightDemandId,
         quantity: 3,
-        releaseAssetIds: ['light-asset' as AssetId, 'light-asset-2' as AssetId, 'light-asset-3' as AssetId],
+        releaseAssetIds: [
+          fixtureAssetId('light-asset'),
+          fixtureAssetId('light-asset-2'),
+          fixtureAssetId('light-asset-3'),
+        ],
         operationTime: duringRental,
       })
       ._unsafeUnwrap();
@@ -815,12 +810,11 @@ describe('Confirmed package demand line restoration', () => {
       ._unsafeUnwrap();
     const removedAgainAt = new Date('2030-01-11T16:00:00.000Z');
 
-    // SAFETY: These stable fixture identifiers are non-empty and are used only as opaque domain identifiers in this test.
     rental
       .removeConfirmedPackageDemandLine({
         demandLineId: lightDemandId,
         quantity: 1,
-        releaseAssetIds: ['restored-light-asset' as AssetId],
+        releaseAssetIds: [fixtureAssetId('restored-light-asset')],
         operationTime: removedAgainAt,
       })
       ._unsafeUnwrap();

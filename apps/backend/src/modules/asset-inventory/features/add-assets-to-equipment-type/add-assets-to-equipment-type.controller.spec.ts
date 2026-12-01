@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
-import { CommandBus } from '@nestjs/cqrs';
+import { assert, describe, expect, it, vi } from 'vitest';
 import { err } from 'neverthrow';
 
 import { ProblemException } from 'src/core/problem-details';
-import { AuthUser } from 'src/modules/tenant-management/auth/shared/auth.types';
+import { TenantAuthorizationHttpEnforcer } from 'src/modules/tenant-management/authorization/tenant-authorization-http.enforcer';
+import { createTenantUserActorFixture } from '../../../../../test/support/fixtures/tenant-user-actor.fixture';
+import { mockTenantAuthorization } from '../../../../../test/support/mock-tenant-authorization';
+import { stubCommandBus } from '../../../../../test/support/stub-command-bus';
 
 import { AddAssetsToEquipmentTypeHttpController } from './add-assets-to-equipment-type.controller';
 import { addAssetsToEquipmentTypeError } from './add-assets-to-equipment-type.errors';
@@ -11,17 +13,6 @@ import {
   AddAssetsToEquipmentTypeParamsDto,
   AddAssetsToEquipmentTypeRequestDto,
 } from './add-assets-to-equipment-type.request.dto';
-
-function requestInput() {
-  // SAFETY: This fixture supplies every field read by the unit under test; omitted members are outside this test path.
-  return {
-    params: { equipmentTypeId: 'equipment-type-1' } as AddAssetsToEquipmentTypeParamsDto,
-    dto: {
-      assets: [{ branchId: 'branch-1', serialNumber: 'SERIAL-1' }],
-    } as AddAssetsToEquipmentTypeRequestDto,
-    user: { tenantId: 'tenant-1' } as AuthUser,
-  };
-}
 
 describe('AddAssetsToEquipmentTypeHttpController', () => {
   it('maps expected failures to Problem Details with the feature error and cause', async () => {
@@ -32,28 +23,32 @@ describe('AddAssetsToEquipmentTypeHttpController', () => {
       cause,
       { equipmentTypeId: 'equipment-type-1' },
     );
-    // SAFETY: This focused test double implements every member exercised by the subject; unimplemented framework or service members are never accessed.
-    const commandBus = { execute: vi.fn().mockResolvedValue(err(applicationError)) } as CommandBus;
-    const controller = new AddAssetsToEquipmentTypeHttpController(commandBus);
-    const input = requestInput();
+    const { commandBus } = await stubCommandBus(err(applicationError));
+    const enforcer = new TenantAuthorizationHttpEnforcer(mockTenantAuthorization());
+    const requirePermission = vi.spyOn(enforcer, 'requirePermission');
+    const controller = new AddAssetsToEquipmentTypeHttpController(commandBus, enforcer);
+    const params: AddAssetsToEquipmentTypeParamsDto = { equipmentTypeId: 'equipment-type-1' };
+    const dto: AddAssetsToEquipmentTypeRequestDto = {
+      assets: [{ branchId: 'branch-1', serialNumber: 'SERIAL-1' }],
+    };
+    const user = createTenantUserActorFixture({ id: 'user-1', tenantId: 'tenant-1' });
 
     try {
-      await controller.create(input.params, input.dto, input.user);
+      await controller.create(params, dto, user);
       throw new Error('Expected controller to throw');
     } catch (error) {
-      expect(error).toBeInstanceOf(ProblemException);
-      // SAFETY: The preceding expectation establishes this error subtype before subtype-specific fields are inspected.
-      const problem = error as ProblemException;
-      expect(problem.getStatus()).toBe(404);
-      expect(problem.getProblemDetails()).toMatchObject({
+      assert(error instanceof ProblemException);
+      expect(error.getStatus()).toBe(404);
+      expect(error.getProblemDetails()).toMatchObject({
         type: expect.stringContaining('asset_inventory.equipment_type_not_found'),
         title: 'Equipment type not found',
         status: 404,
         code: 'asset_inventory.equipment_type_not_found',
         equipmentTypeId: 'equipment-type-1',
       });
-      expect(problem.getApplicationError()).toEqual(applicationError);
-      expect(problem.getCause()).toBe(cause);
+      expect(error.getApplicationError()).toEqual(applicationError);
+      expect(error.getCause()).toBe(cause);
     }
+    expect(requirePermission).not.toHaveBeenCalled();
   });
 });
