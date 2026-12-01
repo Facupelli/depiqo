@@ -221,7 +221,7 @@ export function OrdersCalendar({
 						fixedWeekCount={false}
 						views={{
 							dayGrid: {
-								dayMaxEvents: 3,
+								dayMaxEvents: 10,
 							},
 							timeGrid: {
 								allDaySlot: false,
