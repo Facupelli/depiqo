@@ -46,6 +46,13 @@ export const GetRentalsCustomerSchema = z.object({
   isCompany: z.boolean(),
 });
 
+const RentalListPriceSchema = z.object({
+  total: z.string(),
+  currency: z.string(),
+  includesInsurance: z.boolean(),
+  includesDelivery: z.boolean(),
+});
+
 export const GetRentalsItemSchema = z.object({
   id: z.string(),
   rentalNumber: z.number().int().positive(),
@@ -56,6 +63,7 @@ export const GetRentalsItemSchema = z.object({
   returnAt: z.iso.datetime(),
   customer: GetRentalsCustomerSchema.nullable(),
   branchId: z.string(),
+  price: RentalListPriceSchema.nullable(),
 });
 
 export const GetRentalsResponseSchema = z.object({
