@@ -356,9 +356,6 @@
     "671fb5147f792e5204a6f3846027cfdf1e3f4703f7ef29879558ccd0d2ea947c",
     "ec9542a5e6720bce7110924aff094f42e498091c02f3561ba2357d731db3f9b0"
   ],
-  "packages/api-contracts/src/rental-commitment/change-confirmed-rental-delivery.contract.ts": [
-    "6c3b9afe305c2a554ef1eccd3ed54b98684a63c17f6c5d08e479c73e96d162b4"
-  ],
   "packages/api-contracts/src/rental-commitment/draft-rental-delivery-destination.schema.ts": [
     "d1e0b7a9b039d43d3759dd52c22d887b0b84e971731be3df1665cb3e5ebd21d6"
   ],

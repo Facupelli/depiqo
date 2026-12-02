@@ -7,7 +7,6 @@ export const ChangeConfirmedRentalDeliveryParamsSchema = z.object({
   rentalId: z.string().trim().min(1),
 });
 
-// Supplying a destination explicitly selects its arrangement. Omission preserves it.
 export const ChangeConfirmedRentalDeliveryBodySchema = z
   .strictObject({
     expectedVersion: z.number().int().nonnegative(),
@@ -20,7 +19,7 @@ export const ChangeConfirmedRentalDeliveryBodySchema = z
         }),
         DraftRentalStaffArrangedDestinationSchema,
       ])
-      .optional(),
+      .nullish(),
     deliveryDecisions: UpdateDraftRentalDeliveryDecisionsSchema.optional(),
   })
   .refine(
@@ -30,6 +29,10 @@ export const ChangeConfirmedRentalDeliveryBodySchema = z
         (value) => value !== undefined,
       ),
     "Supply a destination or a delivery decision",
+  )
+  .refine(
+    (body) => body.destination !== null || body.deliveryDecisions === undefined,
+    "Removing delivery cannot include delivery decisions",
   );
 
 export const ChangeConfirmedRentalDeliveryResponseSchema = z.object({

@@ -6,6 +6,7 @@ import {
 	ChevronDown,
 	Pencil,
 	ReceiptText,
+	Trash2,
 	Truck,
 	User2Icon,
 } from "lucide-react";
@@ -22,6 +23,7 @@ import { formatMoney } from "@/shared/utils/formatters";
 import { AssignCustomerToDraftRentalDialog } from "../assign-customer/assign-customer-to-draft-rental-dialog";
 import { RentalContractSigningCard } from "../documents/signing/rental-contract-signing-card";
 import { EditDeliveryDialog } from "../edit-delivery/edit-delivery-dialog";
+import { RemoveDeliveryDialog } from "../edit-delivery/remove-delivery-dialog";
 import { EditDeliveryAgreementDialog } from "../edit-delivery-agreement/edit-delivery-agreement-dialog";
 import { EditPriceAdjustmentDialog } from "../edit-price-adjustment/edit-price-adjustment-dialog";
 import { useRentalDetailContext } from "../rental-detail.context";
@@ -181,11 +183,12 @@ function RentalLogisticsCard({
 	periodEditAction?: PeriodEditAction;
 }) {
 	const { rental, permissions } = useRentalDetailContext();
-	const [isDeliveryOpen, setIsDeliveryOpen] = useState(false);
+	const [deliveryDialog, setDeliveryDialog] = useState<
+		"EDIT" | "REMOVE" | null
+	>(null);
 	const canEditDelivery =
 		can(permissions, TenantPermission.RentalsDeliveryManage) &&
 		rental.status === "CONFIRMED" &&
-		rental.fulfillment.method === "DELIVERY" &&
 		Date.now() < Date.parse(rental.period.start);
 	const hasDelivery = rental.fulfillment.method === "DELIVERY";
 	const deliveryDetails = rental.fulfillment.deliveryDetails;
@@ -208,10 +211,27 @@ function RentalLogisticsCard({
 		</Button>
 	) : null;
 
+	const deliveryEditLabel = hasDelivery ? "Editar entrega" : "Agregar entrega";
+	const deliveryEditButton = canEditDelivery ? (
+		<Button
+			type="button"
+			variant="ghost"
+			size="icon-sm"
+			className="size-5 shrink-0"
+			aria-label={deliveryEditLabel}
+			title={deliveryEditLabel}
+			onClick={() => setDeliveryDialog("EDIT")}
+		>
+			<Pencil className="size-3.5" />
+		</Button>
+	) : null;
+
 	return (
 		<>
-			{isDeliveryOpen ? (
-				<EditDeliveryDialog onClose={() => setIsDeliveryOpen(false)} />
+			{deliveryDialog === "EDIT" ? (
+				<EditDeliveryDialog onClose={() => setDeliveryDialog(null)} />
+			) : deliveryDialog === "REMOVE" ? (
+				<RemoveDeliveryDialog onClose={() => setDeliveryDialog(null)} />
 			) : null}
 			<ResponsiveDisclosureCard
 				icon={<Truck className="size-4" />}
@@ -244,17 +264,20 @@ function RentalLogisticsCard({
 						<div className="mb-2 flex min-h-8 items-center justify-between gap-3">
 							<h3 className="text-sm font-bold text-neutral-950">Entrega</h3>
 							{canEditDelivery ? (
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									className="size-5 shrink-0"
-									aria-label="Editar entrega"
-									title="Editar entrega"
-									onClick={() => setIsDeliveryOpen(true)}
-								>
-									<Pencil className="size-3.5" />
-								</Button>
+								<div className="flex items-center gap-2">
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										className="size-5 shrink-0 text-destructive"
+										aria-label="Quitar entrega"
+										title="Quitar entrega"
+										onClick={() => setDeliveryDialog("REMOVE")}
+									>
+										<Trash2 className="size-3.5" />
+									</Button>
+									{deliveryEditButton}
+								</div>
 							) : null}
 						</div>
 						<p className="text-sm font-medium text-neutral-950">
@@ -271,7 +294,14 @@ function RentalLogisticsCard({
 						</p>
 						<RentalDeliveryReasons delivery={delivery} />
 					</div>
-				) : null}
+				) : (
+					<div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-neutral-100 pt-3">
+						<p className="text-sm font-medium text-neutral-950">
+							Retiro en local
+						</p>
+						{deliveryEditButton}
+					</div>
+				)}
 			</ResponsiveDisclosureCard>
 		</>
 	);
