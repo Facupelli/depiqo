@@ -40,6 +40,12 @@ const metadataByPermission = {
     'Ver reporte de alquileres',
     'Permite consultar el reporte de alquileres, incluidos los nombres de clientes, importes aceptados y registros de facturas. No otorga acceso a la gestión de alquileres, facturas ni Finanzas.',
   ),
+  [TenantPermission.ReportsRentalsExport]: permission(
+    TenantPermission.ReportsRentalsExport,
+    TenantPermissionGroup.Reports,
+    'Exportar alquileres a CSV',
+    'Permite descargar el reporte mensual de alquileres con los correos electrónicos y teléfonos de clientes. Requiere acceso al reporte de alquileres.',
+  ),
   [TenantPermission.ReportsEquipmentRead]: permission(
     TenantPermission.ReportsEquipmentRead,
     TenantPermissionGroup.Reports,
@@ -246,6 +252,7 @@ const DEFAULT_MEMBER_EXCLUDED_PERMISSIONS: readonly TenantPermissionId[] = [
   TenantPermission.RentalsDeliveryManage,
   TenantPermission.FinancesRead,
   TenantPermission.ReportsRentalsRead,
+  TenantPermission.ReportsRentalsExport,
   TenantPermission.ReportsEquipmentRead,
   TenantPermission.InvoicingRead,
   TenantPermission.InvoicingManage,

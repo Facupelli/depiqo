@@ -1,4 +1,4 @@
-import { Injectable, NestInterceptor, ExecutionContext, CallHandler } from '@nestjs/common';
+import { Injectable, NestInterceptor, ExecutionContext, CallHandler, StreamableFile } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -22,6 +22,8 @@ export class TransformInterceptor implements NestInterceptor {
 
     return next.handle().pipe(
       map((payload) => {
+        if (payload instanceof StreamableFile) return payload;
+
         if (isPaginated) {
           return {
             data: payload.data,
