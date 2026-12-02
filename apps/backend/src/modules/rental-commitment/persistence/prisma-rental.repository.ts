@@ -5,7 +5,7 @@ import { PrismaTransactionClient } from 'src/core/database/prisma-unit-of-work';
 import { mapPostgresError } from 'src/core/utils/postgres-error.mapper';
 
 import { Rental } from '../domain/rental.aggregate';
-import { RentalStatus } from '../domain/rental-status';
+import { FulfillmentMethod, RentalStatus } from '../domain/rental-status';
 import {
   ChangeConfirmedDeliveryOptions,
   RentalPersistenceStateMismatchError,
@@ -131,18 +131,31 @@ export class PrismaRentalRepository extends RentalRepository {
           id: rental.id,
           tenantId: rental.tenantId,
           status: 'CONFIRMED',
-          fulfillmentMethod: 'DELIVERY',
+          fulfillmentMethod: options.previousFulfillmentMethod,
           version: options.expectedVersion,
           periodStart: { gt: new Date() },
         },
         data: { ...RentalMapper.toConfirmedDeliveryUpdateData(rental), version: { increment: 1 } },
       });
       if (claimed.count === 0) return null;
-      const details = await options.tx.v2RentalDeliveryDetails.updateMany({
-        where: { tenantId: rental.tenantId, rentalOrderId: rental.id },
-        data: RentalMapper.toDeliveryDetailsUpdateData(rental),
-      });
-      if (details.count !== 1) throw new RentalPersistenceStateMismatchError(rental.id, 'delivery details', rental.id);
+      if (rental.fulfillmentMethod === FulfillmentMethod.Pickup) {
+        const details = await options.tx.v2RentalDeliveryDetails.deleteMany({
+          where: { tenantId: rental.tenantId, rentalOrderId: rental.id },
+        });
+        if (details.count !== 1)
+          throw new RentalPersistenceStateMismatchError(rental.id, 'delivery details', rental.id);
+      } else if (options.previousFulfillmentMethod === FulfillmentMethod.Pickup) {
+        const data = RentalMapper.toDeliveryDetailsCreateData(rental);
+        if (!data) throw new RentalPersistenceStateMismatchError(rental.id, 'delivery details', rental.id);
+        await options.tx.v2RentalDeliveryDetails.create({ data });
+      } else {
+        const details = await options.tx.v2RentalDeliveryDetails.updateMany({
+          where: { tenantId: rental.tenantId, rentalOrderId: rental.id },
+          data: RentalMapper.toDeliveryDetailsUpdateData(rental),
+        });
+        if (details.count !== 1)
+          throw new RentalPersistenceStateMismatchError(rental.id, 'delivery details', rental.id);
+      }
 
       for (const blockId of options.changedBlockIds) {
         const block = rental.currentOperationalAssetBlocks.find((item) => item.id === blockId);

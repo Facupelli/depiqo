@@ -63,12 +63,15 @@ export class ChangeConfirmedRentalDeliveryHandler implements ICommandHandler<
     const initial = await this.rentals.findById(tenantId, rentalId);
     if (!initial) return failure('rental_commitment.rental_not_found', 'Rental not found.');
     if (initial.version !== expectedVersion) return conflict();
-    const prepared = await this.preparation.prepare({
-      rental: initial,
-      tenantUserId,
-      destination,
-      decisions: deliveryDecisions ?? {},
-    });
+    const prepared =
+      destination === null
+        ? ok(null)
+        : await this.preparation.prepare({
+            rental: initial,
+            tenantUserId,
+            destination,
+            decisions: deliveryDecisions ?? {},
+          });
     if (prepared.isErr()) return err({ ...prepared.error, context: { ...prepared.error.context, ...context } });
 
     try {
@@ -76,8 +79,9 @@ export class ChangeConfirmedRentalDeliveryHandler implements ICommandHandler<
         const rental = await this.rentals.findById(tenantId, rentalId, tx);
         if (!rental) return failure('rental_commitment.rental_not_found', 'Rental not found.');
         if (rental.version !== expectedVersion) return conflict();
+        const previousFulfillmentMethod = rental.fulfillmentMethod;
         const previousPeriods = new Map(rental.assetBlocks.map((block) => [block.id, block.period]));
-        const changed = rental.changeConfirmedDelivery({ ...prepared.value, operationTime: new Date() });
+        const changed = rental.changeConfirmedDelivery({ delivery: prepared.value, operationTime: new Date() });
         if (changed.isErr()) return err(mapChangeConfirmedRentalDeliveryError(changed.error, context));
         if (changed.value === 'UNCHANGED')
           return ok({ rentalId, version: rental.version, updatedAt: rental.updatedAt! });
@@ -104,6 +108,7 @@ export class ChangeConfirmedRentalDeliveryHandler implements ICommandHandler<
         }
         const saved = await this.rentals.changeConfirmedDelivery(rental, {
           expectedVersion,
+          previousFulfillmentMethod,
           changedBlockIds: changedBlocks.map((block) => block.id),
           tx,
         });

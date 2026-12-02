@@ -22,7 +22,7 @@ export class ChangeConfirmedRentalDeliveryCommand {
       tenantUserId: string;
       rentalId: string;
       expectedVersion: number;
-      destination?: ConfirmedDeliveryDestination;
+      destination?: ConfirmedDeliveryDestination | null;
       deliveryDecisions?: ConfirmedDeliveryDecisions;
     },
   ) {}

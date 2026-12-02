@@ -1,5 +1,6 @@
 import { PrismaTransactionClient } from 'src/core/database/prisma-unit-of-work';
 
+import type { FulfillmentMethod } from '../domain/rental-status';
 import { Rental } from '../domain/rental.aggregate';
 import { RentalOwnerSplitDraft } from '../owner-split/owner-split-calculator.types';
 
@@ -39,6 +40,7 @@ export interface RescheduleConfirmedRentalOptions {
 
 export interface ChangeConfirmedDeliveryOptions {
   expectedVersion: number;
+  previousFulfillmentMethod: FulfillmentMethod;
   changedBlockIds: readonly string[];
   tx: PrismaTransactionClient;
 }

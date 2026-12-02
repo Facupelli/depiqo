@@ -50,6 +50,9 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 	const { rental: currentRental, permissions } = useRentalDetailContext();
 	const [rental] = useState(() => currentRental);
 	const delivery = rental.acceptedDelivery;
+	const addingDelivery = rental.fulfillment.method === "PICKUP";
+	const deliveryAction = addingDelivery ? "Agregar entrega" : "Editar entrega";
+	const currency = delivery?.currency ?? rental.pricing?.currency;
 	const mutation = useEditDelivery();
 	const queryClient = useQueryClient();
 	const id = useId();
@@ -86,7 +89,11 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 			try {
 				await mutation.mutateAsync({ rentalId: rental.id, ...review });
 				onClose();
-				toast.success("Condiciones de entrega actualizadas");
+				toast.success(
+					addingDelivery
+						? "Entrega agregada"
+						: "Condiciones de entrega actualizadas",
+				);
 			} catch (cause) {
 				const next = toEditDeliveryError(cause);
 				setError(next);
@@ -111,10 +118,10 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 	const transition = values.arrangement !== delivery?.arrangement;
 	const staff = values.arrangement === "STAFF_ARRANGED";
 	if (
-		!delivery ||
+		!currency ||
 		!authorized ||
 		rental.status !== "CONFIRMED" ||
-		rental.fulfillment.method !== "DELIVERY"
+		(!addingDelivery && !delivery)
 	)
 		return null;
 
@@ -126,25 +133,25 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 	const automaticReevaluation =
 		!staff && (transition || values.changeAddress || values.authorizeException);
 	const preservedAgreement =
-		!transition && values.pricing === "KEEP" ? delivery.staffAgreement : null;
+		!transition && values.pricing === "KEEP" ? delivery?.staffAgreement : null;
 	const calculatedReference =
-		!transition && !staff && delivery.arrangement === "ROUTED"
+		!transition && !staff && delivery?.arrangement === "ROUTED"
 			? delivery.deliveryTotal
 			: undefined;
 	const priceSummary =
 		values.pricing === "SET"
 			? values.amount && /^\d+(\.\d{1,2})?$/.test(values.amount.trim())
-				? formatMoney(values.amount, delivery.currency)
+				? formatMoney(values.amount, currency)
 				: "Ingresá un importe"
 			: automaticReevaluation && !preservedAgreement
 				? "Precio por calcular al guardar"
 				: values.pricing === "CLEAR" && calculatedReference !== undefined
-					? formatMoney(calculatedReference, delivery.currency)
-					: transition
-						? staff
+					? formatMoney(calculatedReference, currency)
+					: !transition && delivery
+						? formatMoney(delivery.effectiveDeliveryCharge, currency)
+						: staff
 							? "Ingresá un importe"
-							: "Precio por calcular al guardar"
-						: formatMoney(delivery.effectiveDeliveryCharge, delivery.currency);
+							: "Precio por calcular al guardar";
 	const priceDetail =
 		values.pricing === "SET"
 			? "Importe propuesto"
@@ -158,9 +165,9 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 			? values.minutes.trim()
 				? `${values.minutes} minutos`
 				: "Ingresá el tiempo en minutos"
-			: transition
-				? "Según configuración de la sucursal"
-				: `${delivery.transportReservationMinutes} minutos`;
+			: !transition && delivery
+				? `${delivery.transportReservationMinutes} minutos`
+				: "Según configuración de la sucursal";
 
 	return (
 		<Dialog
@@ -176,10 +183,16 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 			>
 				<DialogHeader className="shrink-0 px-6 pt-6 pb-4 pr-12">
 					<DialogTitle className="text-xl font-semibold">
-						{review ? "Revisar cambios de entrega" : "Editar entrega"}
+						{review
+							? addingDelivery
+								? "Revisar nueva entrega"
+								: "Revisar cambios de entrega"
+							: deliveryAction}
 					</DialogTitle>
 					<DialogDescription>
-						Modificá las condiciones de entrega de este alquiler.
+						{addingDelivery
+							? "Cambiá el retiro en local por entrega sin modificar el período del alquiler."
+							: "Modificá las condiciones de entrega de este alquiler."}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="min-h-0 overflow-y-auto px-6 pb-2">
@@ -197,7 +210,11 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 						}}
 					>
 						{review ? (
-							<DeliveryChangeReview rental={rental} body={review} />
+							<DeliveryChangeReview
+								rental={rental}
+								body={review}
+								currency={currency}
+							/>
 						) : (
 							<fieldset disabled={locked} className="min-w-0">
 								<form.Field name="arrangement">
@@ -349,7 +366,7 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 									description={priceDetail}
 									initialOpen={transition}
 									onEdit={() => {
-										if (!transition && values.pricing !== "SET") {
+										if (delivery && !transition && values.pricing !== "SET") {
 											form.setFieldValue(
 												"amount",
 												delivery.effectiveDeliveryCharge,
@@ -362,7 +379,7 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 											{(field) => (
 												<Field data-invalid={!field.state.meta.isValid}>
 													<FieldLabel htmlFor={`${id}-amount`}>
-														Importe ({delivery.currency})
+														Importe ({currency})
 													</FieldLabel>
 													<Input
 														id={`${id}-amount`}
@@ -477,7 +494,7 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 													</Field>
 												)}
 											</form.Field>
-											{values.changeMinutes && !transition ? (
+											{delivery && values.changeMinutes && !transition ? (
 												<Button
 													type="button"
 													variant="ghost"
@@ -513,7 +530,7 @@ export function EditDeliveryDialog({ onClose }: { onClose: () => void }) {
 												equipos deben ser válidas. Evaluaremos las restricciones
 												al guardar.
 											</p>
-											{delivery.arrangement === "ROUTED" &&
+											{delivery?.arrangement === "ROUTED" &&
 											delivery.policyException ? (
 												<div className="space-y-1 text-xs text-muted-foreground">
 													<p>
@@ -685,22 +702,24 @@ function DeliverySection({
 function DeliveryChangeReview({
 	rental,
 	body,
+	currency,
 }: {
 	rental: DeliveryRental;
 	body: ChangeConfirmedRentalDeliveryBodyDto;
+	currency: string;
 }) {
 	const current = rental.acceptedDelivery;
-	if (!current) return null;
 	const decisions = body.deliveryDecisions;
 	const agreement = decisions?.pricingAgreement;
-	const arrangement = body.destination?.arrangement ?? current.arrangement;
-	const transition = arrangement !== current.arrangement;
+	const arrangement = body.destination?.arrangement ?? current?.arrangement;
+	if (!arrangement) return null;
+	const transition = arrangement !== current?.arrangement;
 	const preservedAgreement =
 		!transition && agreement?.type !== "SET" && agreement?.type !== "CLEAR"
-			? current.staffAgreement
+			? current?.staffAgreement
 			: null;
 	const calculatedReference =
-		!transition && arrangement === "ROUTED" && current.arrangement === "ROUTED"
+		!transition && arrangement === "ROUTED" && current?.arrangement === "ROUTED"
 			? current.deliveryTotal
 			: undefined;
 	const nextMinutes = decisions?.transportReservationMinutes;
@@ -713,6 +732,14 @@ function DeliveryChangeReview({
 		);
 	const arrangementLabel = (value: typeof arrangement) =>
 		value === "ROUTED" ? "Según configuración" : "A medida";
+	const currentAddress =
+		rental.fulfillment.deliveryDetails?.formattedAddress ??
+		rental.fulfillment.deliveryDetails?.address;
+	const address = [currentAddress, body.destination?.address]
+		.filter(Boolean)
+		.join(" → ");
+	const currentAmount =
+		current && formatMoney(current.effectiveDeliveryCharge, currency);
 	return (
 		<div className="space-y-4 pb-4 text-sm">
 			<dl className="space-y-4 rounded-lg border bg-neutral-50 p-4">
@@ -721,7 +748,9 @@ function DeliveryChangeReview({
 						Condiciones de envío · {transition ? "Cambian" : "Se conservan"}
 					</dt>
 					<dd>
-						{transition ? `${arrangementLabel(current.arrangement)} → ` : ""}
+						{transition
+							? `${current ? arrangementLabel(current.arrangement) : "Retiro en local"} → `
+							: ""}
 						{arrangementLabel(arrangement)}
 					</dd>
 				</div>
@@ -730,11 +759,7 @@ function DeliveryChangeReview({
 						{arrangement === "STAFF_ARRANGED" ? "Destino" : "Dirección"} ·{" "}
 						{body.destination ? "Cambia" : "Se conserva"}
 					</dt>
-					<dd className="break-words">
-						{rental.fulfillment.deliveryDetails?.formattedAddress ??
-							rental.fulfillment.deliveryDetails?.address}
-						{body.destination ? ` → ${body.destination.address}` : ""}
-					</dd>
+					<dd className="break-words">{address}</dd>
 				</div>
 				<div>
 					<dt className="font-medium">
@@ -751,23 +776,20 @@ function DeliveryChangeReview({
 					</dt>
 					<dd>
 						{agreement?.type === "SET"
-							? `${formatMoney(current.effectiveDeliveryCharge, current.currency)} → ${formatMoney(agreement.amount, current.currency)}`
+							? `${currentAmount ? `${currentAmount} → ` : ""}${formatMoney(agreement.amount, currency)}`
 							: agreement?.type === "CLEAR"
 								? reevaluated
 									? "Precio por calcular al guardar"
 									: calculatedReference !== undefined
-										? `Se aplicará el precio calculado actual: ${formatMoney(calculatedReference, current.currency)}.`
+										? `Se aplicará el precio calculado actual: ${formatMoney(calculatedReference, currency)}.`
 										: "No hay un precio calculado disponible."
 								: preservedAgreement
-									? `${formatMoney(preservedAgreement.amount, current.currency)} (importe actual)`
+									? `${formatMoney(preservedAgreement.amount, currency)} (importe actual)`
 									: reevaluated
 										? "Precio por calcular al guardar"
 										: transition
 											? "Definí un nuevo importe."
-											: formatMoney(
-													current.effectiveDeliveryCharge,
-													current.currency,
-												)}
+											: currentAmount}
 					</dd>
 					{agreement?.type === "SET" && agreement.reason ? (
 						<dd className="whitespace-pre-wrap break-words">
@@ -782,10 +804,10 @@ function DeliveryChangeReview({
 					</dt>
 					<dd>
 						{nextMinutes !== undefined
-							? `${current.transportReservationMinutes} → ${nextMinutes} minutos`
-							: transition
-								? "Se usará el tiempo configurado en la sucursal."
-								: `${current.transportReservationMinutes} minutos. Verificaremos la disponibilidad al guardar.`}
+							? `${current ? `${current.transportReservationMinutes} → ` : ""}${nextMinutes} minutos`
+							: !transition && current
+								? `${current.transportReservationMinutes} minutos. Verificaremos la disponibilidad al guardar.`
+								: "Se usará el tiempo configurado en la sucursal."}
 					</dd>
 				</div>
 				{decisions?.policyException ? (

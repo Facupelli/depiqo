@@ -280,8 +280,9 @@ export class RentalMapper {
 
   static toConfirmedDeliveryUpdateData(
     rental: Rental,
-  ): Pick<Prisma.V2RentalUpdateManyMutationInput, 'deliverySnapshot' | 'acceptedCustomerTotal'> {
+  ): Pick<Prisma.V2RentalUpdateManyMutationInput, 'fulfillmentMethod' | 'deliverySnapshot' | 'acceptedCustomerTotal'> {
     return {
+      fulfillmentMethod: rental.fulfillmentMethod,
       deliverySnapshot: toPrismaJsonInput(rental.acceptedDelivery?.toJSON()) ?? Prisma.DbNull,
       acceptedCustomerTotal: rental.acceptedCustomerTotal,
     };

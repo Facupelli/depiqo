@@ -257,6 +257,7 @@ export interface ReconstituteRentalProps {
 }
 
 interface ConfirmedRentalStateChanges {
+  fulfillmentMethod?: FulfillmentMethod;
   deliveryDetails?: RentalDeliveryDetails;
   period?: RentalPeriod;
   notes?: string;
@@ -686,35 +687,41 @@ export class Rental extends AggregateRootBase {
       return err(new RentalCannotBeEditedFromStatusError(this.id, this.status));
     }
     if (operationTime >= this.period.start) return err(new RentalPeriodHasStartedError(this.id));
-    if (this.fulfillmentMethod !== FulfillmentMethod.Delivery || !this.acceptedDelivery || !this.deliveryDetails) {
-      return err(new RentalInvalidFieldError('acceptedDelivery', 'requires an existing confirmed delivery'));
+    if (this.fulfillmentMethod === FulfillmentMethod.Delivery && (!this.acceptedDelivery || !this.deliveryDetails)) {
+      return err(
+        new RentalInvalidFieldError('acceptedDelivery', 'confirmed delivery requires accepted terms and a destination'),
+      );
     }
     return ok(undefined);
   }
 
   changeConfirmedDelivery(params: {
-    deliveryDetails: RentalDeliveryDetails;
-    acceptedDelivery: AcceptedDeliverySnapshot;
+    delivery: { deliveryDetails: RentalDeliveryDetails; acceptedDelivery: AcceptedDeliverySnapshot } | null;
     operationTime: Date;
   }): Result<'CHANGED' | 'UNCHANGED', RentalCommitmentError> {
     const eligible = this.validateConfirmedDeliveryChange(params.operationTime);
     if (eligible.isErr()) return err(eligible.error);
-    const minutesChanged =
-      params.acceptedDelivery.snapshot.transportReservationMinutes !==
-      this.acceptedDelivery!.snapshot.transportReservationMinutes;
+    const fulfillmentMethod = params.delivery ? FulfillmentMethod.Delivery : FulfillmentMethod.Pickup;
+    if (fulfillmentMethod === FulfillmentMethod.Pickup && this.fulfillmentMethod === FulfillmentMethod.Pickup)
+      return ok('UNCHANGED');
+    const previousDelivery = this.acceptedDelivery?.snapshot;
+    const proposedDelivery = params.delivery?.acceptedDelivery.snapshot;
+    const previousMinutes = previousDelivery?.transportReservationMinutes ?? 0;
+    const proposedMinutes = proposedDelivery?.transportReservationMinutes ?? 0;
+    const minutesChanged = proposedMinutes !== previousMinutes;
     const blocks = [...this.props.assetBlocks];
     if (minutesChanged) {
       const buffer = this.requireAcceptedAssetBuffer();
       const derive = (
         participationPeriod: RentalPeriod,
-        acceptedDelivery: AcceptedDeliverySnapshot,
+        acceptedTransportReservationMinutes: number,
         clampStartAt?: Date,
       ) =>
         deriveConfirmedAssetBlockPeriod({
           participationPeriod,
           acceptedBeforeBufferMinutes: buffer.beforeBufferMinutes,
           acceptedAfterBufferMinutes: buffer.afterBufferMinutes,
-          acceptedDelivery,
+          acceptedTransportReservationMinutes,
           clampStartAt,
         });
       const currentIds = new Set(this.currentOperationalAssetBlocks.map((block) => block.id));
@@ -724,10 +731,10 @@ export class Rental extends AggregateRootBase {
         const assignment = this.currentAssignedAssets.find((item) => item.assetId === block.assetId);
         const participation = assignment ? new RentalPeriod(assignment.effectiveFrom, this.period.end) : this.period;
         const clamp = assignment && assignment.effectiveFrom > this.period.start ? assignment.effectiveFrom : undefined;
-        const previousPeriod = derive(participation, this.acceptedDelivery!, clamp);
+        const previousPeriod = derive(participation, previousMinutes, clamp);
         let proposedPeriod: RentalPeriod;
         try {
-          proposedPeriod = derive(participation, params.acceptedDelivery, clamp);
+          proposedPeriod = derive(participation, proposedMinutes, clamp);
         } catch (error) {
           if (!(error instanceof DomainException)) throw error;
           return err(
@@ -743,23 +750,23 @@ export class Rental extends AggregateRootBase {
         blocks[index] = block.resizePeriod(proposedPeriod);
       }
     }
-    const details = this.deliveryDetails!;
+    const details = this.deliveryDetails;
+    const proposedDetails = params.delivery?.deliveryDetails;
     const sameDetails =
-      details.address === params.deliveryDetails.address &&
-      details.formattedAddress === params.deliveryDetails.formattedAddress &&
-      details.latitude === params.deliveryDetails.latitude &&
-      details.longitude === params.deliveryDetails.longitude &&
-      details.providerPlaceId === params.deliveryDetails.providerPlaceId;
-    if (
-      !minutesChanged &&
-      sameDetails &&
-      JSON.stringify(this.acceptedDelivery!.snapshot) === JSON.stringify(params.acceptedDelivery.snapshot)
-    )
+      details &&
+      proposedDetails &&
+      details.address === proposedDetails.address &&
+      details.formattedAddress === proposedDetails.formattedAddress &&
+      details.latitude === proposedDetails.latitude &&
+      details.longitude === proposedDetails.longitude &&
+      details.providerPlaceId === proposedDetails.providerPlaceId;
+    if (!minutesChanged && sameDetails && JSON.stringify(previousDelivery) === JSON.stringify(proposedDelivery))
       return ok('UNCHANGED');
 
     const changed = this.applyConfirmedStateChanges({
-      deliveryDetails: params.deliveryDetails,
-      deliverySnapshot: params.acceptedDelivery,
+      fulfillmentMethod,
+      deliveryDetails: proposedDetails,
+      deliverySnapshot: params.delivery?.acceptedDelivery,
       ...(minutesChanged ? { assetBlocks: blocks } : {}),
     });
     if (changed.isErr()) return err(changed.error);

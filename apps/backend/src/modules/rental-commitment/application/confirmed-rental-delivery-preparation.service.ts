@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import Decimal from 'decimal.js';
 import { err, ok, Result } from 'neverthrow';
 import {
   CustomerLocationSelection,
@@ -42,36 +41,31 @@ export class ConfirmedRentalDeliveryPreparationService {
     const { rental, destination, decisions } = input;
     const eligible = rental.validateConfirmedDeliveryChange(new Date());
     if (eligible.isErr()) return err(mapChangeConfirmedRentalDeliveryError(eligible.error));
-    const previous = rental.acceptedDelivery!.snapshot;
-    const arrangement = destination?.arrangement ?? previous.arrangement;
-    const transition = arrangement !== previous.arrangement;
-    const currency = rental.confirmedPriceSnapshot!.snapshot.final.currency;
     const invalid = (message: string) => err(failure('rental_commitment.invalid_rental_field', message));
+    const previous = rental.acceptedDelivery?.snapshot;
+    const currentDetails = rental.deliveryDetails;
+    const arrangement = destination?.arrangement ?? previous?.arrangement;
+    if (!arrangement) return invalid('Adding delivery requires a destination.');
+    const transition = arrangement !== previous?.arrangement;
+    const currency = rental.confirmedPriceSnapshot!.snapshot.final.currency;
     const minutes = decisions.transportReservationMinutes;
     if (minutes !== undefined && (!Number.isSafeInteger(minutes) || minutes < 0))
       return invalid('Transportation minutes must be a non-negative safe integer.');
     const agreementDecision = decisions.pricingAgreement;
     if (transition && agreementDecision?.type === 'KEEP')
       return invalid('Arrangement transitions cannot carry over a previous agreement.');
-    if (agreementDecision?.type === 'KEEP' && !previous.staffAgreement)
+    if (agreementDecision?.type === 'KEEP' && !previous?.staffAgreement)
       return invalid('KEEP requires an existing agreement.');
+    const operationTime = new Date();
+    let staffAgreement = transition ? undefined : previous?.staffAgreement;
     if (agreementDecision?.type === 'SET') {
-      const validated = rental.acceptedDelivery!.changeAgreement({
+      const agreed = AcceptedDeliverySnapshot.createStaffAgreement({
         agreement: agreementDecision,
         tenantUserId: input.tenantUserId,
-        operationTime: new Date(),
+        operationTime,
       });
-      if (validated.isErr()) return err(mapChangeConfirmedRentalDeliveryError(validated.error));
-    }
-    const operationTime = new Date().toISOString();
-    let staffAgreement = transition ? undefined : previous.staffAgreement;
-    if (agreementDecision?.type === 'SET') {
-      staffAgreement = {
-        amount: new Decimal(agreementDecision.amount).toFixed(2),
-        reason: agreementDecision.reason?.trim() || undefined,
-        agreedBy: input.tenantUserId,
-        agreedAt: operationTime,
-      };
+      if (agreed.isErr()) return err(mapChangeConfirmedRentalDeliveryError(agreed.error));
+      staffAgreement = agreed.value;
     } else if (agreementDecision?.type === 'CLEAR') {
       staffAgreement = undefined;
     }
@@ -90,7 +84,10 @@ export class ConfirmedRentalDeliveryPreparationService {
       const details =
         destination?.arrangement === 'STAFF_ARRANGED'
           ? { address: destination.address, ...destination.geocoding }
-          : rental.deliveryDetails!;
+          : currentDetails;
+      const reservationMinutes = minutes ?? previous?.transportReservationMinutes;
+      if (!details || reservationMinutes === undefined)
+        return invalid('Staff-arranged delivery requires a destination and transportation minutes.');
       return finish(details, {
         schema: ACCEPTED_DELIVERY_SNAPSHOT_SCHEMA,
         version: ACCEPTED_DELIVERY_SNAPSHOT_VERSION,
@@ -99,43 +96,44 @@ export class ConfirmedRentalDeliveryPreparationService {
         collection: { scheduledAt: rental.period.end.toISOString() },
         currency,
         staffAgreement,
-        transportReservationMinutes: minutes ?? previous.transportReservationMinutes,
+        transportReservationMinutes: reservationMinutes,
       });
     }
 
-    const details = rental.deliveryDetails!;
-    let customerLocation: CustomerLocationSelection | undefined =
-      destination?.arrangement === 'ROUTED'
-        ? { address: destination.address, locationId: destination.locationId }
-        : undefined;
-    if (
-      !destination &&
-      previous.arrangement === 'ROUTED' &&
-      details.formattedAddress !== undefined &&
-      details.latitude !== undefined &&
-      details.longitude !== undefined
+    let routedDestination: { address: string; customerLocation: CustomerLocationSelection } | undefined;
+    if (destination?.arrangement === 'ROUTED') {
+      routedDestination = {
+        address: destination.address,
+        customerLocation: { address: destination.address, locationId: destination.locationId },
+      };
+    } else if (
+      previous?.arrangement === 'ROUTED' &&
+      currentDetails?.formattedAddress !== undefined &&
+      currentDetails.latitude !== undefined &&
+      currentDetails.longitude !== undefined
     ) {
-      customerLocation = {
-        resolvedLocation: {
-          formattedAddress: details.formattedAddress,
-          latitude: details.latitude,
-          longitude: details.longitude,
-          providerPlaceId: details.providerPlaceId,
+      const minutesChanged = minutes !== undefined && minutes !== previous.transportReservationMinutes;
+      if (!minutesChanged && !decisions.policyException) return finish(currentDetails, { ...previous, staffAgreement });
+      routedDestination = {
+        address: currentDetails.address,
+        customerLocation: {
+          resolvedLocation: {
+            formattedAddress: currentDetails.formattedAddress,
+            latitude: currentDetails.latitude,
+            longitude: currentDetails.longitude,
+            providerPlaceId: currentDetails.providerPlaceId,
+          },
         },
       };
     }
-    if (!customerLocation || (transition && destination?.arrangement !== 'ROUTED'))
+    if (!routedDestination)
       return invalid('Routed delivery requires a location selection or an existing routed destination.');
-    const minutesChanged = minutes !== undefined && minutes !== previous.transportReservationMinutes;
-    if (previous.arrangement === 'ROUTED' && !destination && !minutesChanged && !decisions.policyException) {
-      return finish(details, { ...previous, staffAgreement });
-    }
 
     try {
       const evaluation = await this.delivery.evaluate({
         tenantId: rental.tenantId,
         branchId: rental.branchId,
-        customerLocation,
+        customerLocation: routedDestination.customerLocation,
         rentalStart: rental.period.start,
         rentalEnd: rental.period.end,
       });
@@ -149,8 +147,8 @@ export class ConfirmedRentalDeliveryPreparationService {
           ),
         );
       const location = evaluation.resolvedCustomerLocation;
-      const nextDetails = { address: destination?.address ?? details.address, ...location };
-      if (!transition && previous.staffAgreement && !agreementDecision)
+      const nextDetails = { address: routedDestination.address, ...location };
+      if (!transition && previous?.staffAgreement && !agreementDecision)
         return invalid('Changed routed conditions require an explicit SET, KEEP or CLEAR agreement decision.');
       if (evaluation.restrictions.length && decisions.policyException?.type !== 'AUTHORIZE')
         return err(
@@ -164,7 +162,7 @@ export class ConfirmedRentalDeliveryPreparationService {
       if (evaluation.currency !== undefined && evaluation.currency !== currency)
         return invalid('Delivery and accepted equipment pricing must use the same currency.');
       const proposedMinutes =
-        minutes ?? (transition ? evaluation.transportReservationMinutes : previous.transportReservationMinutes);
+        minutes ?? (transition ? evaluation.transportReservationMinutes : previous?.transportReservationMinutes);
       if (proposedMinutes === undefined)
         return invalid('Explicit transportation minutes are required without configured minutes.');
       if (
@@ -195,7 +193,7 @@ export class ConfirmedRentalDeliveryPreparationService {
               overriddenRestrictions: [...new Set(evaluation.restrictions)],
               reason: decisions.policyException?.reason,
               authorizedBy: input.tenantUserId,
-              authorizedAt: operationTime,
+              authorizedAt: operationTime.toISOString(),
             }
           : undefined,
       });

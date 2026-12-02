@@ -39,7 +39,9 @@ export function deliveryDefaults(
 		reason: transition ? "" : (delivery?.staffAgreement?.reason ?? ""),
 		changeMinutes: transition && arrangement === "STAFF_ARRANGED",
 		minutes: transition
-			? ""
+			? arrangement === "STAFF_ARRANGED"
+				? "0"
+				: ""
 			: String(delivery?.transportReservationMinutes ?? ""),
 		authorizeException: false,
 		exceptionReason: "",
@@ -167,7 +169,6 @@ export function deliveryChanges(
 	rental: DeliveryRental,
 ): ChangeConfirmedRentalDeliveryBodyDto | null {
 	const previous = rental.acceptedDelivery;
-	if (!previous) return null;
 	const { transition, destinationChanged, minutesChanged, reevaluate } =
 		deliveryEditIntent(value, rental);
 	const decisions: NonNullable<
@@ -178,7 +179,7 @@ export function deliveryChanges(
 	if (
 		value.pricing === "SET" &&
 		(transition ||
-			!previous.staffAgreement ||
+			!previous?.staffAgreement ||
 			!deliveryAmountsEqual(value.amount, previous.staffAgreement.amount) ||
 			value.reason.trim() !== (previous.staffAgreement.reason?.trim() ?? "") ||
 			reevaluate)
@@ -190,12 +191,13 @@ export function deliveryChanges(
 		};
 	} else if (
 		value.pricing === "CLEAR" &&
+		previous &&
 		(transition || previous.staffAgreement)
 	) {
 		decisions.pricingAgreement = { type: "CLEAR" };
 	} else if (
 		value.pricing === "KEEP" &&
-		previous.staffAgreement &&
+		previous?.staffAgreement &&
 		reevaluate
 	) {
 		decisions.pricingAgreement = { type: "KEEP" };

@@ -150,7 +150,8 @@ const snapshotSchema = z
 
 export type AcceptedDeliverySnapshotData = z.infer<typeof snapshotSchema>;
 export type RoutedDeliverySnapshotData = Extract<AcceptedDeliverySnapshotData, { arrangement: 'ROUTED' }>;
-export type DeliveryAgreementChange = { type: 'SET'; amount: string; reason?: string } | { type: 'CLEAR' };
+type SetDeliveryAgreement = { type: 'SET'; amount: string; reason?: string };
+export type DeliveryAgreementChange = SetDeliveryAgreement | { type: 'CLEAR' };
 
 export class AcceptedDeliverySnapshot extends JsonSnapshot {
   private constructor(
@@ -249,6 +250,20 @@ export class AcceptedDeliverySnapshot extends JsonSnapshot {
       return AcceptedDeliverySnapshot.create(snapshot);
     }
 
+    const next = AcceptedDeliverySnapshot.createStaffAgreement({ agreement, tenantUserId, operationTime });
+    if (next.isErr()) return err(next.error);
+    if (existing && new Decimal(next.value.amount).equals(existing.amount) && next.value.reason === existing.reason) {
+      return ok(this);
+    }
+    return AcceptedDeliverySnapshot.create({ ...this.snapshot, staffAgreement: next.value });
+  }
+
+  static createStaffAgreement(params: {
+    agreement: SetDeliveryAgreement;
+    tenantUserId: string;
+    operationTime: Date;
+  }): Result<z.infer<typeof staffAgreementSchema>, RentalCommitmentError> {
+    const { agreement, tenantUserId, operationTime } = params;
     let amount: Decimal;
     try {
       amount = new Decimal(agreement.amount);
@@ -269,21 +284,20 @@ export class AcceptedDeliverySnapshot extends JsonSnapshot {
       );
     }
     const reason = agreement.reason?.trim() || undefined;
-    if (existing && amount.equals(existing.amount) && reason === (existing.reason?.trim() || undefined)) {
-      return ok(this);
-    }
     if (!(operationTime instanceof Date) || Number.isNaN(operationTime.getTime())) {
       return err(new RentalInvalidFieldError('acceptedDelivery.staffAgreement.agreedAt', 'must be a valid timestamp'));
     }
-    return AcceptedDeliverySnapshot.create({
-      ...this.snapshot,
-      staffAgreement: {
-        amount: amount.toFixed(2),
-        ...(reason ? { reason } : {}),
-        agreedBy: tenantUserId,
-        agreedAt: operationTime.toISOString(),
-      },
+    const parsed = staffAgreementSchema.safeParse({
+      amount: amount.toFixed(2),
+      ...(reason ? { reason } : {}),
+      agreedBy: tenantUserId,
+      agreedAt: operationTime.toISOString(),
     });
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]!;
+      return err(new RentalInvalidFieldError(`acceptedDelivery.staffAgreement.${issue.path.join('.')}`, issue.message));
+    }
+    return ok(parsed.data);
   }
 
   get effectiveDeliveryCharge(): string {
