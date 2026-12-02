@@ -10,10 +10,10 @@ import {
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const CSRF_HEADER_NAME = "x-csrf-token";
 
-export async function apiFetch<T = unknown>(
+export async function apiFetchResponse(
 	path: string,
 	init: RequestInit = {},
-): Promise<T | null> {
+): Promise<Response> {
 	const isServer = typeof window === "undefined";
 	const baseUrl = getBackendApiBaseUrl();
 
@@ -84,6 +84,14 @@ export async function apiFetch<T = unknown>(
 		);
 	}
 
+	return response;
+}
+
+export async function apiFetch<T = unknown>(
+	path: string,
+	init: RequestInit = {},
+): Promise<T | null> {
+	const response = await apiFetchResponse(path, init);
 	if (response.status === 204) {
 		return null;
 	}
