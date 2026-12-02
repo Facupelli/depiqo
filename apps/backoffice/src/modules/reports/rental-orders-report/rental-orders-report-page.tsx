@@ -8,6 +8,7 @@ import { ReportPagination } from "../report-pagination";
 import { ReportRefreshButton, ReportRefreshError } from "../report-state";
 import { ReportToolbar } from "../report-toolbar";
 import type { ReportContext } from "../reports.queries";
+import { ExportRentalOrdersButton } from "./export-rental-orders-button";
 import { rentalOrdersReportQueries } from "./rental-orders-report.queries";
 import { RentalOrdersReportTable } from "./rental-orders-report-table";
 
@@ -25,14 +26,18 @@ export function RentalOrdersReportPage({
 	input,
 	context,
 	canOpenRental,
+	canExportRentals,
 	onInputChange,
 }: {
 	input: GetRentalOrdersReportQueryDto;
 	context: ReportContext;
 	canOpenRental: boolean;
+	canExportRentals: boolean;
 	onInputChange: (input: GetRentalOrdersReportQueryDto) => void;
 }) {
 	const titleId = useId();
+	const exportDescriptionId = useId();
+	const { year, month, branchId } = input;
 	const reportQuery = useQuery({
 		...rentalOrdersReportQueries.report(input, context),
 		throwOnError: (error, query) =>
@@ -50,20 +55,37 @@ export function RentalOrdersReportPage({
 				aria-busy={reportQuery.isFetching}
 				className="min-w-0 space-y-5 rounded-xl border border-border bg-card text-card-foreground p-4 sm:p-5 lg:p-6"
 			>
-				<div className="flex items-center justify-between gap-3">
+				<div className="flex flex-wrap items-center justify-between gap-3">
 					<h2
 						id={titleId}
 						className="text-base font-semibold tracking-tight text-foreground"
 					>
 						Alquileres y facturas registradas del período
 					</h2>
-					<ReportRefreshButton
-						isFetching={reportQuery.isFetching}
-						onRefresh={() => {
-							void reportQuery.refetch();
-						}}
-					/>
+					<div className="flex items-center gap-2">
+						{canExportRentals ? (
+							<ExportRentalOrdersButton
+								input={
+									month === undefined ? undefined : { year, month, branchId }
+								}
+								descriptionId={exportDescriptionId}
+							/>
+						) : null}
+						<ReportRefreshButton
+							isFetching={reportQuery.isFetching}
+							onRefresh={() => {
+								void reportQuery.refetch();
+							}}
+						/>
+					</div>
 				</div>
+				{canExportRentals ? (
+					<p id={exportDescriptionId} className="text-xs text-muted-foreground">
+						{month === undefined
+							? "Seleccioná un mes para exportar el CSV."
+							: "El CSV incluye los alquileres confirmados y completados del mes y la sucursal seleccionados, con o sin factura."}
+					</p>
+				) : null}
 				{reportQuery.isError ? (
 					<ReportRefreshError
 						isFetching={reportQuery.isFetching}

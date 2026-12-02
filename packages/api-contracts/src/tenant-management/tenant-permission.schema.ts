@@ -3,6 +3,7 @@ import { z } from "zod";
 export const TenantPermission = {
   FinancesRead: "finances.read",
   ReportsRentalsRead: "reports.rentals.read",
+  ReportsRentalsExport: "reports.rentals.export",
   ReportsEquipmentRead: "reports.equipment.read",
   RentalsRead: "rentals.read",
   RentalsProposalsManage: "rentals.proposals.manage",
@@ -17,6 +18,8 @@ export const TenantPermission = {
   ContractsSigningSend: "contracts.signing.send",
   InvoicingRead: "invoicing.read",
   InvoicingManage: "invoicing.manage",
+  PaymentsRead: "payments.read",
+  PaymentsManage: "payments.manage",
   ProductsRead: "products.read",
   ProductsManage: "products.manage",
   ProductsAvailabilityManage: "products.availability.manage",

@@ -55,6 +55,10 @@ function RentalOrdersReportRoute() {
 			}}
 			context={getReportContext(business)}
 			canOpenRental={canAny(user.permissions, rentalWorkspacePermissions)}
+			canExportRentals={can(
+				user.permissions,
+				TenantPermission.ReportsRentalsExport,
+			)}
 			onInputChange={(input) => {
 				void navigate({ to: ".", search: input, resetScroll: false });
 			}}
