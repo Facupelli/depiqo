@@ -22,6 +22,8 @@ import { useState } from "react";
 import { can } from "@/auth/permissions";
 import { buildR2PublicUrl } from "@/lib/r2-public-url";
 import { cn } from "@/lib/utils";
+import type { ConfirmedRentalScheduledPhase } from "@/modules/rentals/shared/rental-order-status";
+import { useBranchTimezone } from "@/shared/timezone/operational-timezone.hooks";
 import { AddProductDialog } from "../add-selection/add-product-dialog";
 import { ChangeSelectionQuantityDialog } from "../change-selection-quantity/change-selection-quantity-dialog";
 import type {
@@ -36,13 +38,20 @@ import { useRemovePackageDemandLineDialog } from "../remove-package-demand-line/
 import { RemoveSelectionAlertDialog } from "../remove-selection/remove-selection-alert-dialog";
 import { useRemoveSelectionDialog } from "../remove-selection/use-remove-selection-dialog";
 import { useRentalDetailContext } from "../rental-detail.context";
-import { isNonEmptyString } from "../rental-detail.utils";
+import {
+	formatRentalDetailDateTime,
+	isNonEmptyString,
+} from "../rental-detail.utils";
 import { ReplaceAssignedAssetDialog } from "../replace-assigned-asset/replace-assigned-asset-dialog";
 import { RestorePackageDemandLineAlertDialog } from "../restore-package-demand-line/restore-package-demand-line-alert-dialog";
 import { useRestorePackageDemandLineDialog } from "../restore-package-demand-line/use-restore-package-demand-line-dialog";
 import { DemandLineRowActions } from "./demand-line-row-actions";
 
-export function RentalEquipmentSection() {
+export function RentalEquipmentSection({
+	phase,
+}: {
+	phase: ConfirmedRentalScheduledPhase | null;
+}) {
 	const { rental, permissions } = useRentalDetailContext();
 	const canManageConfirmed = can(
 		permissions,
@@ -91,10 +100,9 @@ export function RentalEquipmentSection() {
 	const selectedAccessoryDemandLine = rental.selections
 		.flatMap((selection) => selection.demandLines)
 		.find((demandLine) => demandLine.id === selectedAccessoryDemandLineId);
-	const isConfirmedPeriodOpen =
-		rental.status === "CONFIRMED" && Date.now() < Date.parse(rental.period.end);
-	const canAssignDemandLineAccessories =
-		canManageFulfillment && isConfirmedPeriodOpen;
+	const isConfirmedPeriodOpen = phase === "UPCOMING" || phase === "IN_PROGRESS";
+	const canEditProducts = canManageConfirmed && isConfirmedPeriodOpen;
+	const canEditFulfillment = canManageFulfillment && isConfirmedPeriodOpen;
 
 	return (
 		<div className="space-y-8">
@@ -160,32 +168,38 @@ export function RentalEquipmentSection() {
 			/>
 			<div>
 				<div className="mb-5 flex min-w-0 flex-col gap-3 @3xl/rental-detail:flex-row @3xl/rental-detail:items-center @3xl/rental-detail:justify-between">
-					<h2 className="text-sm font-semibold text-neutral-950">
-						Equipos y accesorios
-					</h2>
-					<div className="flex min-w-0 flex-col items-start gap-2 @sm/rental-detail:flex-row @sm/rental-detail:flex-wrap @sm/rental-detail:items-center @3xl/rental-detail:justify-end">
-						{canManageConfirmed && isConfirmedPeriodOpen ? (
-							<Button
-								type="button"
-								onClick={() => setIsAddProductDialogOpen(true)}
-							>
-								Añadir producto
-							</Button>
-						) : null}
-						{rental.status === "DRAFT" && canManageFulfillment ? (
-							<span className="text-sm text-muted-foreground">
-								Confirma el pedido para asignar accesorios
-							</span>
-						) : canAssignDemandLineAccessories ? (
-							<Button
-								type="button"
-								variant="outline"
-								onClick={() => setIsAccessorySheetOpen(true)}
-							>
-								Asignar accesorios
-							</Button>
-						) : null}
+					<div className="min-w-0">
+						<h2 className="text-sm font-semibold text-neutral-950">
+							Equipos y accesorios
+						</h2>
+						{phase ? <EquipmentScheduleContext phase={phase} /> : null}
 					</div>
+					{canEditFulfillment || canEditProducts ? (
+						<div className="flex flex-wrap items-center gap-2 @3xl/rental-detail:justify-end">
+							{canEditFulfillment ? (
+								<Button
+									type="button"
+									variant={phase === "UPCOMING" ? "default" : "outline"}
+									onClick={() => setIsAccessorySheetOpen(true)}
+								>
+									Asignar accesorios
+								</Button>
+							) : null}
+							{canEditProducts ? (
+								<Button
+									type="button"
+									variant="outline"
+									onClick={() => setIsAddProductDialogOpen(true)}
+								>
+									Añadir producto
+								</Button>
+							) : null}
+						</div>
+					) : rental.status === "DRAFT" && canManageFulfillment ? (
+						<span className="text-sm text-muted-foreground">
+							Confirma el pedido para asignar accesorios
+						</span>
+					) : null}
 				</div>
 				<section className="mb-10 min-w-0 space-y-3">
 					{rental.selections.map((selection) => {
@@ -209,14 +223,12 @@ export function RentalEquipmentSection() {
 								accessoriesByEquipmentLine={accessoriesByEquipmentLine}
 								selection={selection}
 								onEditQuantity={
-									canManageConfirmed &&
-									rental.status === "CONFIRMED" &&
-									!packageHasSuppressedQuantity
+									canEditProducts && !packageHasSuppressedQuantity
 										? () => setQuantitySelection(selection)
 										: undefined
 								}
 								onRemove={
-									canManageConfirmed && rental.status === "CONFIRMED"
+									canEditProducts
 										? () => {
 												removeDialog.onTargetChange();
 												setRemoveSelectionId(selection.id);
@@ -225,17 +237,15 @@ export function RentalEquipmentSection() {
 								}
 								removeDisabledReason={removeDisabledReason}
 								onReplaceAssignedAsset={
-									canManageFulfillment && rental.status === "CONFIRMED"
-										? setReplaceAssignedAssetId
-										: undefined
+									canEditFulfillment ? setReplaceAssignedAssetId : undefined
 								}
 								onAssignAccessories={
-									canAssignDemandLineAccessories
+									canEditFulfillment
 										? setSelectedAccessoryDemandLineId
 										: undefined
 								}
 								onRemovePackageDemandLine={
-									canManageConfirmed && rental.status === "CONFIRMED"
+									canEditProducts
 										? (demandLineId) => {
 												removePackageDemandLineDialog.onTargetChange();
 												setRemovePackageDemandLineId(demandLineId);
@@ -243,7 +253,7 @@ export function RentalEquipmentSection() {
 										: undefined
 								}
 								onRestorePackageDemandLine={
-									canManageConfirmed && rental.status === "CONFIRMED"
+									canEditProducts
 										? (demandLineId) => {
 												restorePackageDemandLineDialog.onTargetChange();
 												setRestorePackageDemandLineId(demandLineId);
@@ -259,6 +269,39 @@ export function RentalEquipmentSection() {
 				</section>
 			</div>
 		</div>
+	);
+}
+
+function EquipmentScheduleContext({
+	phase,
+}: {
+	phase: ConfirmedRentalScheduledPhase;
+}) {
+	const { rental } = useRentalDetailContext();
+	const timezone = useBranchTimezone(rental.branchId);
+	if (phase === "UPCOMING") {
+		return <p className="mt-1 text-sm font-medium">Preparación del pedido</p>;
+	}
+	if (phase === "FINISHED") {
+		return (
+			<p className="mt-1 text-sm text-muted-foreground">
+				Revisá los equipos y la actividad del pedido.
+			</p>
+		);
+	}
+
+	const label =
+		rental.fulfillment.method === "DELIVERY"
+			? "Fin programado del alquiler"
+			: "Devolución programada";
+
+	return (
+		<p className="mt-1 text-sm text-muted-foreground">
+			{label}:{" "}
+			<time dateTime={rental.period.end}>
+				{formatRentalDetailDateTime(rental.period.end, timezone)}
+			</time>
+		</p>
 	);
 }
 

@@ -12,7 +12,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import type { Dayjs } from "dayjs";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import dayjs from "@/lib/dates/dayjs";
 import { formatTimestampInTimezone } from "@/lib/dates/format";
 import { cn } from "@/lib/utils";
@@ -50,11 +50,7 @@ export function RentalOrdersTable() {
 		getOperationalTimezone,
 	} = useRentalOrdersList();
 	const tenantTimezone = useTenantTimezone();
-	const [now, setNow] = useState(() => dayjs());
-	useEffect(() => {
-		const timer = setInterval(() => setNow(dayjs()), 60_000);
-		return () => clearInterval(timer);
-	}, []);
+	const [now] = useState(() => dayjs());
 	const loading = isLoading;
 	const showBranch = effectiveRequest.branchId === undefined;
 	const emptyMessage =

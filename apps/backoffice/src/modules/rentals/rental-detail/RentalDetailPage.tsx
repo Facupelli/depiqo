@@ -12,7 +12,10 @@ import {
 } from "@repo/ui/components/breadcrumb";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { can } from "@/auth/permissions";
+import dayjs from "@/lib/dates/dayjs";
+import { getConfirmedRentalScheduledPhase } from "@/modules/rentals/shared/rental-order-status";
 import { formatOrderNumber } from "@/shared/utils/formatters";
 import { RentalActivityLog } from "./components/rental-activity-log";
 import { RentalDetailHeader } from "./components/rental-detail-header";
@@ -22,7 +25,10 @@ import { RentalSidebarCards } from "./components/rental-sidebar-cards";
 import { rentalCustomerQueries } from "./customer-summary/rental-customer-summary.queries";
 import { useRentalContractSigningSummary } from "./documents/signing/rental-contract-signing.queries";
 import { useRentalDetailActions } from "./hooks/use-rental-detail-actions";
-import { RentalDetailProvider } from "./rental-detail.context";
+import {
+	RentalDetailProvider,
+	useRentalDetailContext,
+} from "./rental-detail.context";
 import { rentalDetailViewQueries } from "./rental-detail.queries";
 
 type RentalDetailPageProps = {
@@ -85,14 +91,22 @@ export function RentalDetailPage({
 }
 
 function RentalDetailContent() {
+	const { rental } = useRentalDetailContext();
 	const actions = useRentalDetailActions();
+	const [now] = useState(() => dayjs());
+	const phase = getConfirmedRentalScheduledPhase(
+		rental.status,
+		dayjs.utc(rental.period.start),
+		dayjs.utc(rental.period.end),
+		now,
+	);
 
 	return (
 		<>
-			<RentalDetailHeader actions={actions} />
+			<RentalDetailHeader actions={actions} phase={phase} />
 			<RentalOperationalSummary />
 			<div className="grid gap-6 pt-6 pb-8 @5xl/rental-detail:grid-cols-[minmax(0,1fr)_360px] @5xl/rental-detail:gap-8 @5xl/rental-detail:py-10">
-				<RentalEquipmentSection />
+				<RentalEquipmentSection phase={phase} />
 				<div className="min-w-0 @5xl/rental-detail:col-start-2 @5xl/rental-detail:row-span-2 @5xl/rental-detail:row-start-1">
 					<RentalSidebarCards periodEditAction={actions.periodEditAction} />
 				</div>
