@@ -4,6 +4,7 @@ import { err, ok, type Result } from 'neverthrow';
 import { PrismaService } from 'src/core/database/prisma.service';
 import type { ApplicationError } from 'src/core/errors/application-error';
 import { Prisma } from 'src/generated/prisma/client';
+import { deriveRentalPaymentBalance } from 'src/modules/payment-tracking/public-api/rental-payment-balance';
 import { BranchFacts } from 'src/modules/tenant-management/public-api/branch-facts.public-api';
 import {
   GetCurrentTenantQuery,
@@ -32,11 +33,13 @@ type RentalExportRow = {
   totalAmount: string | null;
   currency: string | null;
   hasInvoice: boolean;
+  recordedPaymentTotal: string | null;
 };
 
-export type MonthlyRentalExportRow = Omit<RentalExportRow, 'branchId'> & {
+export type MonthlyRentalExportRow = Omit<RentalExportRow, 'branchId' | 'recordedPaymentTotal'> & {
   branchName: string | null;
   timezone: string;
+  paymentStatus: ReturnType<typeof deriveRentalPaymentBalance>['status'] | null;
 };
 
 interface ExportRentalOrdersError extends ApplicationError {
@@ -104,7 +107,11 @@ export class ExportRentalOrdersHandler implements IQueryHandler<ExportRentalOrde
         EXISTS (
           SELECT 1 FROM v2_invoices i
           WHERE i.tenant_id = r.tenant_id AND i.rental_id = r.id AND i.removed_at IS NULL
-        ) AS "hasInvoice"
+        ) AS "hasInvoice",
+        CASE WHEN r.accepted_customer_total > 0 THEN (
+          SELECT COALESCE(SUM(p.amount), 0)::text FROM v2_payment_registrations p
+          WHERE p.tenant_id = r.tenant_id AND p.rental_id = r.id AND p.voided_at IS NULL
+        ) END AS "recordedPaymentTotal"
       FROM eligible_rentals r
       LEFT JOIN v2_rental_customers c ON c.id = r.customer_id AND c.tenant_id = r.tenant_id
       LEFT JOIN v2_customer_profiles cp ON cp.customer_id = c.id
@@ -124,9 +131,18 @@ export class ExportRentalOrdersHandler implements IQueryHandler<ExportRentalOrde
     const branchById = new Map(branches.value.map((branch) => [branch.branchId, branch]));
 
     return ok(
-      rows.map(({ branchId, ...row }) => {
+      rows.map(({ branchId, recordedPaymentTotal, ...row }) => {
         const branch = branchById.get(branchId);
-        return { ...row, branchName: branch?.displayName ?? null, timezone: branch?.effectiveTimezone ?? timezone };
+        const paymentStatus =
+          recordedPaymentTotal !== null && row.totalAmount !== null
+            ? deriveRentalPaymentBalance(row.totalAmount, recordedPaymentTotal).status
+            : null;
+        return {
+          ...row,
+          branchName: branch?.displayName ?? null,
+          timezone: branch?.effectiveTimezone ?? timezone,
+          paymentStatus,
+        };
       }),
     );
   }

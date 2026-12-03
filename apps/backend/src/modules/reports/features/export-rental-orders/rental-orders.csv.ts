@@ -3,6 +3,14 @@ import { stringify } from 'csv-stringify/sync';
 
 import type { MonthlyRentalExportRow } from './export-rental-orders.handler';
 
+const paymentStatusLabels = {
+  paid: 'Pagado',
+  overpaid: 'Pagado',
+  'partially-paid': 'Parcial',
+  unpaid: 'Pendiente',
+  'nothing-due': '',
+} satisfies Record<NonNullable<MonthlyRentalExportRow['paymentStatus']>, string>;
+
 export function serializeRentalOrdersCsv(rows: readonly MonthlyRentalExportRow[]): Buffer {
   const formatters = new Map<string, ReturnType<typeof createFormatters>>();
   const records = rows.map((row) => {
@@ -32,6 +40,7 @@ export function serializeRentalOrdersCsv(rows: readonly MonthlyRentalExportRow[]
       totalAmount: formatAmount(row.totalAmount),
       currency: ReportCurrencySchema.safeParse(row.currency).data ?? '',
       hasInvoice: row.hasInvoice ? 'Sí' : 'No',
+      paymentStatus: row.paymentStatus === null ? '' : paymentStatusLabels[row.paymentStatus],
     };
   });
 
@@ -61,6 +70,7 @@ export function serializeRentalOrdersCsv(rows: readonly MonthlyRentalExportRow[]
         totalAmount: 'Importe total',
         currency: 'Moneda',
         hasInvoice: 'Facturado',
+        paymentStatus: 'Estado de pago',
       },
     }),
     'utf8',

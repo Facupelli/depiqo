@@ -60,6 +60,7 @@ model V2Rental {
   accessorySelections       V2RentalAccessorySelection[]
   accessoryAssetAssignments V2RentalAccessoryAssetAssignment[]
   invoices                  V2Invoice[]
+  paymentRegistrations      V2PaymentRegistration[]
 
   @@unique([id, tenantId])
   @@unique([tenantId, rentalNumber])

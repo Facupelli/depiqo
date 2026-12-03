@@ -10,6 +10,7 @@ export * from "./explicit-offset-instant.schema";
 export * from "./invoicing";
 export * from "./local-date.schema";
 export * from "./offering-setup";
+export * from "./payment-tracking";
 export * from "./pricing";
 export * from "./problem-details.schema";
 export * from "./rental-commitment";

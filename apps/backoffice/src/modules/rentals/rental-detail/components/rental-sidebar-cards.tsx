@@ -26,6 +26,7 @@ import { EditDeliveryDialog } from "../edit-delivery/edit-delivery-dialog";
 import { RemoveDeliveryDialog } from "../edit-delivery/remove-delivery-dialog";
 import { EditDeliveryAgreementDialog } from "../edit-delivery-agreement/edit-delivery-agreement-dialog";
 import { EditPriceAdjustmentDialog } from "../edit-price-adjustment/edit-price-adjustment-dialog";
+import { RentalPaymentsCard } from "../payments/rental-payments-card";
 import { useRentalDetailContext } from "../rental-detail.context";
 import { rentalDetailViewQueries } from "../rental-detail.queries";
 import {
@@ -71,8 +72,9 @@ export function RentalSidebarCards({
 			<div className="order-4">
 				<RentalFinancialsCard />
 			</div>
+			<RentalPaymentsCard />
 			{canAccessInvoices ? (
-				<div className="order-5">
+				<div className="order-6">
 					<RentalInvoicesCard
 						rentalId={rental.id}
 						permissions={permissions}

@@ -18,6 +18,8 @@ export const TenantPermission = {
   ContractsSigningSend: "contracts.signing.send",
   InvoicingRead: "invoicing.read",
   InvoicingManage: "invoicing.manage",
+  PaymentsRead: "payments.read",
+  PaymentsManage: "payments.manage",
   ProductsRead: "products.read",
   ProductsManage: "products.manage",
   ProductsAvailabilityManage: "products.availability.manage",

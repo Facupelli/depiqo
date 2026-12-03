@@ -1,0 +1,21 @@
+model V2PaymentRegistration {
+  id         String
+  tenantId   String   @map("tenant_id")
+  rentalId   String   @map("rental_id")
+  amount     Decimal  @db.Decimal(17, 2)
+  currency   String
+  receivedOn DateTime @map("received_on") @db.Date
+  note       String?
+
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdByTenantUserId String    @map("created_by_tenant_user_id")
+  voidedAt              DateTime? @map("voided_at") @db.Timestamptz(3)
+  voidedByTenantUserId  String?   @map("voided_by_tenant_user_id")
+  voidReason           String?   @map("void_reason")
+
+  rental V2Rental @relation(fields: [rentalId, tenantId], references: [id, tenantId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, id])
+  @@index([tenantId, rentalId, receivedOn, createdAt], map: "v2_payment_registrations_rental_received_on_idx")
+  @@map("v2_payment_registrations")
+}

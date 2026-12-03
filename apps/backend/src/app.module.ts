@@ -20,6 +20,7 @@ import { RentalCommitmentModule } from './modules/rental-commitment/rental-commi
 import { ContractsModule } from './modules/contracts/contracts.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
 import { InvoicingModule } from './modules/invoicing/invoicing.module';
+import { PaymentTrackingModule } from './modules/payment-tracking/payment-tracking.module';
 import { ReportsModule } from './modules/reports/reports.module';
 
 @Module({
@@ -42,6 +43,7 @@ import { ReportsModule } from './modules/reports/reports.module';
     ContractsModule,
     DeliveryModule,
     InvoicingModule,
+    PaymentTrackingModule,
     ReportsModule,
   ],
   providers: [
