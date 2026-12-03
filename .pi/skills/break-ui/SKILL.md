@@ -12,7 +12,7 @@ Evaluate interface resilience against realistic data and rendering conditions.
 
 This skill does not redesign the interface, introduce new functionality, or review visual taste.
 
-Follow `principle-prove-it-works` for verification requirements and `verify-depiqo` for runtime verification procedures.
+Follow `principle-prove-it-works` for verification requirements and use the project's established verification workflow.
 
 Respect the application's existing design conventions and user workflows.
 
@@ -71,7 +71,7 @@ Preserve domain invariants when creating persisted verification data. Use isolat
 
 ## 4. Exercise the interface
 
-Follow `verify-depiqo` for browser interaction and evidence collection.
+Use the project's browser and evidence collection procedures to exercise the rendered interface. If runtime verification is unavailable, report which cases were not exercised rather than treating source inspection as runtime evidence.
 
 Compare ordinary data with stress data.
 
@@ -123,6 +123,6 @@ Apply authorized corrections using existing component patterns and design conven
 
 Repeat the affected stress scenarios and confirm that ordinary data still renders correctly.
 
-Keep regression fixtures only when they provide lasting value. Remove temporary verification scaffolding and follow the cleanup procedure in `verify-depiqo`.
+Keep regression fixtures only when they provide lasting value. Remove temporary verification scaffolding and follow the project's cleanup procedures for sessions and test data.
 
 Report the final verification evidence and remaining limitations.

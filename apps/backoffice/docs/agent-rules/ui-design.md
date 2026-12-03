@@ -1,85 +1,21 @@
-# Backoffice UI Design Rules
+# Backoffice UI Design Conventions
 
-These rules define the intended visual language and interaction quality for the DEPIQO backoffice.
+These conventions define Backoffice's visual identity and implementation choices. For reusable guidance on functional interfaces, interaction states, and craftsmanship, see [`operate`](../../../../.pi/skills/operate/SKILL.md), [`make-interactions-predictable`](../../../../.pi/skills/principle-make-interactions-predictable/SKILL.md), and [`craft-floor`](../../../../.pi/skills/craft-floor/SKILL.md).
 
-## Visual Language
+## Visual identity
 
-Use a restrained, premium SaaS visual language.
+- Use a restrained, premium SaaS visual language: quiet application chrome, compact repeated rows and cards, subtle borders, low-contrast surfaces, and restrained shadows.
+- Use Tailwind `neutral` as the default palette for application chrome, surfaces, borders, backgrounds, and secondary text. Use Backoffice's blue treatment for primary actions, active and selected states, links, and important interactive highlights. Use existing semantic treatments for statuses, warnings, errors, success, and data visualization.
+- Prefer an existing semantic token when it maps to the intended treatment. See the [Backoffice stylesheet](../../src/styles.css) and [shared theme](../../../../packages/ui/src/styles/globals.css) for actual values and mappings. Use the existing typography, spacing, radii, control heights, and state variants rather than defining local scales.
+- Use the existing `lucide-react` icon set and match the sizing and visual weight of nearby controls.
 
-Use Tailwind `neutral` as the default palette for application chrome, surfaces, borders, backgrounds, and secondary text.
+## Components and interaction patterns
 
-Use the application's primary blue treatment for primary actions, active states, selected states, links, and important interactive highlights. Prefer the existing semantic theme token when available.
+- Prefer existing Backoffice components and the shared [shadcn primitives in `@repo/ui`](../../../../packages/ui/src/components/) when they fit. Check both before adding a new primitive or variant. See [Frontend Conventions](frontend-conventions.md) for placement and shadcn tooling.
+- Compact dialogs are the usual Backoffice surface for small, focused forms. Use an established inline pattern when the user needs the surrounding record while editing. Use a dedicated page or broader surface when the workflow needs more space or its own working context.
+- Use the existing skeleton and localized pending indicators rather than adding new loading treatments. Follow [API and Error Rules](api-and-errors.md) and the owning slice's established feedback and mutation wiring.
+- Require clear confirmation for destructive actions using the existing Backoffice pattern. Keep the stronger confirmation treatment for highly destructive, irreversible, or financially significant actions. Use undo only where the owning workflow supports safe reversal.
 
-Reserve additional colors for information with semantic meaning, such as statuses, warnings, errors, success states, and data visualization.
+## Product language
 
-Favor subtle borders, low-contrast surfaces, and restrained shadows.
-
-Use the existing icon library for interface icons, with consistent sizing and visual weight.
-
-## Information Hierarchy
-
-Design each view around its primary user goal.
-
-Prioritize the information and actions needed to complete that goal. Secondary information should have lower visual weight.
-
-Use typography, spacing, alignment, and separators to establish hierarchy before introducing additional containers.
-
-Use cards when the boundary has clear semantic or interaction value.
-
-Keep repetitive rows and cards compact. Give primary values and outcomes stronger visual emphasis than secondary metadata.
-
-Surface the most important and frequent actions directly. Group lower-priority actions when that improves clarity.
-
-## Components and Layout
-
-Use existing shared backoffice components and shadcn primitives whenever they fit the requirement.
-
-Before creating new UI infrastructure, inspect the repository for existing shared components and shadcn primitives that fit the requirement. Reuse those implementation building blocks when appropriate.
-
-Use `ui-design.md` and the task-specific requirements as the design authority.
-
-Keep component geometry consistent through the existing design system: control heights, spacing, radii, typography, and interaction states should feel part of the same product.
-
-Choose the UI surface according to the amount and complexity of the task. Small focused forms generally belong in compact dialogs. Larger workflows may use dedicated pages or broader surfaces when the content requires them.
-
-## Terminology and Actions
-
-Use consistent terminology for the same domain concept and the same semantic action.
-
-Choose action labels according to what the operation actually does. Distinct operations may use distinct verbs when their meaning differs.
-
-Prefer concise, specific labels that tell the user what will happen.
-
-## Loading, Empty, Error, and Completion States
-
-Give asynchronous actions immediate visual feedback.
-
-Use skeletons when loading structured page content where preserving the expected layout improves perceived speed.
-
-Use standard loading indicators for short or localized operations.
-
-Empty states should explain the relevant condition and, when appropriate, provide the most useful next action.
-
-Errors should be actionable when the system can explain what the user needs to change or do next.
-
-Successful operations should provide clear completion feedback proportional to the importance of the action.
-
-## Destructive Actions
-
-Match confirmation friction to the consequence and reversibility of the action.
-
-Use clear confirmation for destructive operations and explain meaningful consequences before completion.
-
-Use stronger confirmation for highly destructive, irreversible, or financially significant actions.
-
-Offer undo only when the underlying operation can be safely and correctly reversed.
-
-## Density and Restraint
-
-Keep application chrome visually quiet so content and actions remain the focus.
-
-Avoid unnecessary duplication of metrics, metadata, actions, or decorative elements.
-
-Prefer fewer, stronger visual decisions over many competing ones.
-
-A page should feel complete because its hierarchy is clear, not because every area is filled.
+Use the tenant-facing vocabulary in [Backoffice Architecture](architecture.md#product-language) and the owning module's README. Those sources define the product meaning of terms like Product, Equipment unit, and Signature request. Keep backend or transport terminology at its integration boundary unless it is also the term tenant users understand.

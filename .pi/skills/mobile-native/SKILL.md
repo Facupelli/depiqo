@@ -33,7 +33,7 @@ Restrict mouse-specific hover behavior to devices with appropriate input capabil
 }
 ```
 
-Tailwind v4 already gates its `hover:` variant behind `(hover: hover)`. Inspect the generated behavior before introducing additional media queries.
+Check whether the project's styling system already gates hover before introducing additional media queries. For example, Tailwind v4 gates its `hover:` variant behind `(hover: hover)`.
 
 Do not hide essential actions or information behind hover interactions. Provide an equivalent accessible interaction for touch and keyboard users.
 
@@ -207,7 +207,7 @@ button,
 
 Keep meaningful content selectable.
 
-Users must remain able to copy rental numbers, addresses, equipment identifiers, prices, and error messages.
+Users must remain able to copy meaningful values such as record identifiers, addresses, prices, and error messages.
 
 Do not disable selection or native context menus across the entire application.
 
@@ -249,7 +249,7 @@ Do not introduce PWA-specific behavior unless the application requires it.
 
 ## Verification
 
-Follow `principle-prove-it-works` for verification requirements and `verify-depiqo` for browser interaction.
+Follow `principle-prove-it-works` for verification requirements and use the project's established browser verification workflow.
 
 Inspect the affected interface at relevant viewport sizes and input capabilities.
 
