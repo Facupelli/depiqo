@@ -1,3 +1,5 @@
+import { TenantPermission } from "@repo/api-contracts";
+import { Badge } from "@repo/ui/components/badge";
 import {
 	Popover,
 	PopoverContent,
@@ -26,9 +28,10 @@ import { currentBusinessQueries } from "@/application/current-business/current-b
 import { currentAuthQueries } from "@/auth/auth.queries";
 import { workingBranchContextPermissions } from "@/auth/capabilities";
 import { useLogout } from "@/auth/logout/logout.mutation";
-import { canAny } from "@/auth/permissions";
+import { can, canAny } from "@/auth/permissions";
 import { useUpdateWorkingBranch } from "@/auth/update-working-branch/update-working-branch.mutation";
 import {
+	customerDestinations,
 	getDashboardNavigation,
 	matchesNavigationPath,
 } from "@/components/dashboard-navigation";
@@ -47,6 +50,7 @@ import {
 	SidebarTrigger,
 	useSidebar,
 } from "@/components/ui/sidebar";
+import { usePendingCustomerOnboardingCount } from "@/modules/customers/review-customer-onboarding/pending-customer-onboarding-count.queries";
 import { branchQueries } from "@/modules/settings/branches/public";
 import { AdminRouteError } from "@/shared/components/admin-route-error";
 
@@ -70,6 +74,13 @@ function DashboardLayout() {
 	const { user } = Route.useRouteContext();
 	const hydrated = useHydrated();
 	const { data: business } = useSuspenseQuery(currentBusinessQueries.current());
+	const canReviewCustomerOnboarding = can(
+		user.permissions,
+		TenantPermission.CustomersOnboardingManage,
+	);
+	const { data: pendingCustomerCount } = usePendingCustomerOnboardingCount(
+		canReviewCustomerOnboarding,
+	);
 	const usesWorkingBranchContext = canAny(
 		user.permissions,
 		workingBranchContextPermissions,
@@ -92,7 +103,11 @@ function DashboardLayout() {
 					) : null}
 				</SidebarHeader>
 				<SidebarContent className="px-4">
-					<DashboardNavigation />
+					<DashboardNavigation
+						pendingCustomerCount={
+							canReviewCustomerOnboarding ? pendingCustomerCount : undefined
+						}
+					/>
 				</SidebarContent>
 				<SidebarFooter className="gap-4 p-4">
 					<DashboardNavigation footer />
@@ -120,7 +135,13 @@ function DashboardLayout() {
 	);
 }
 
-function DashboardNavigation({ footer = false }: { footer?: boolean }) {
+function DashboardNavigation({
+	footer = false,
+	pendingCustomerCount = 0,
+}: {
+	footer?: boolean;
+	pendingCustomerCount?: number;
+}) {
 	const { user } = Route.useRouteContext();
 	const { setOpenMobile } = useSidebar();
 	const pathname = useRouterState({
@@ -140,6 +161,9 @@ function DashboardNavigation({ footer = false }: { footer?: boolean }) {
 				<SidebarMenu key={group[0].name}>
 					{group.map((item) => {
 						const Icon = item.icon;
+						const showPendingCount =
+							pendingCustomerCount > 0 &&
+							customerDestinations.some(({ href }) => href === item.href);
 						const active =
 							pathname === item.href ||
 							(item.paths ?? [item.href]).some((path) =>
@@ -158,6 +182,11 @@ function DashboardNavigation({ footer = false }: { footer?: boolean }) {
 										<Link
 											to={item.href}
 											activeOptions={{ exact: true, includeSearch: false }}
+											aria-label={
+												showPendingCount
+													? `${item.name}, ${pendingCustomerCount === 1 ? "1 solicitud de alta pendiente" : `${pendingCustomerCount} solicitudes de alta pendientes`}`
+													: undefined
+											}
 											aria-current={
 												active && !childActive ? "location" : undefined
 											}
@@ -168,6 +197,15 @@ function DashboardNavigation({ footer = false }: { footer?: boolean }) {
 								>
 									<Icon />
 									{item.name}
+									{showPendingCount ? (
+										<Badge
+											aria-hidden="true"
+											variant="secondary"
+											className="ml-auto min-w-5 bg-white/10 px-1.5 py-0 leading-none text-neutral-200 tabular-nums"
+										>
+											{pendingCustomerCount}
+										</Badge>
+									) : null}
 								</SidebarMenuButton>
 								{item.children?.length ? (
 									<SidebarMenuSub className="ml-5 border-0 pl-3">

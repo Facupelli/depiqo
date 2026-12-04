@@ -9,6 +9,7 @@ import {
 import { Button } from "@repo/ui/components/button";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { customerDestinations } from "@/components/dashboard-navigation";
+import { usePendingCustomerOnboardingCount } from "./review-customer-onboarding/pending-customer-onboarding-count.queries";
 
 export function CustomerWorkspaceHeader({
 	onboarding = false,
@@ -19,6 +20,10 @@ export function CustomerWorkspaceHeader({
 	const customers = customerDestinations[0];
 	const requests = customerDestinations[1];
 	const canViewCustomers = customers.isVisible(user.permissions);
+	const showRequestsLink = !onboarding && requests.isVisible(user.permissions);
+	const { data: pendingCount = 0 } =
+		usePendingCustomerOnboardingCount(showRequestsLink);
+
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-3">
 			<div className="space-y-2">
@@ -55,13 +60,15 @@ export function CustomerWorkspaceHeader({
 						Volver a Clientes
 					</Button>
 				) : null
-			) : requests.isVisible(user.permissions) ? (
+			) : showRequestsLink ? (
 				<Button
 					nativeButton={false}
 					variant="outline"
 					render={<Link to={requests.href} />}
 				>
-					Solicitudes de alta
+					{pendingCount > 0
+						? `Solicitudes de alta (${pendingCount})`
+						: "Solicitudes de alta"}
 				</Button>
 			) : null}
 		</div>

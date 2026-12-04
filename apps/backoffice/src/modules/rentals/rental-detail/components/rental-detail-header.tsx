@@ -1,3 +1,8 @@
+import { cn } from "@/lib/utils";
+import {
+	type ConfirmedRentalScheduledPhase,
+	RENTAL_SCHEDULED_PHASE_PRESENTATION,
+} from "@/modules/rentals/shared/rental-order-status";
 import { RENTAL_STATUS_CONFIG } from "@/modules/rentals/shared/rental-status.config";
 import { useTenantTimezone } from "@/shared/timezone/operational-timezone.hooks";
 import { formatOrderNumber } from "@/shared/utils/formatters";
@@ -8,11 +13,15 @@ import { RentalDetailActionsMenu } from "./rental-detail-actions-menu";
 
 export function RentalDetailHeader({
 	actions,
+	phase,
 }: {
 	actions: RentalDetailActions;
+	phase: ConfirmedRentalScheduledPhase | null;
 }) {
 	const { rental } = useRentalDetailContext();
 	const timezone = useTenantTimezone();
+	const status = RENTAL_STATUS_CONFIG[rental.status];
+	const schedule = phase ? RENTAL_SCHEDULED_PHASE_PRESENTATION[phase] : null;
 
 	return (
 		<header className="border-b border-neutral-200 pb-5 @5xl/rental-detail:pb-6">
@@ -23,7 +32,18 @@ export function RentalDetailHeader({
 							<h1 className="min-w-0 break-all text-3xl font-bold leading-none tracking-tight">
 								#{formatOrderNumber(rental.rentalNumber)}
 							</h1>
-							<RentalStatusBadge />
+							<div className="flex flex-wrap items-center gap-2">
+								<RentalDetailBadge
+									label={status.label}
+									className={status.className}
+								/>
+								{schedule ? (
+									<RentalDetailBadge
+										label={schedule.label}
+										className={schedule.badgeClassName}
+									/>
+								) : null}
+							</div>
 						</div>
 						<p className="mt-2 text-sm text-neutral-400">
 							Creado el {formatRentalDetailDateTime(rental.createdAt, timezone)}
@@ -38,14 +58,21 @@ export function RentalDetailHeader({
 	);
 }
 
-function RentalStatusBadge() {
-	const { rental } = useRentalDetailContext();
-	const config = RENTAL_STATUS_CONFIG[rental.status];
+function RentalDetailBadge({
+	label,
+	className,
+}: {
+	label: string;
+	className: string;
+}) {
 	return (
 		<span
-			className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase ${config?.className ?? "bg-neutral-100 text-neutral-700"}`}
+			className={cn(
+				"inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase ring-1 ring-current/15",
+				className,
+			)}
 		>
-			{config?.label ?? rental.status}
+			{label}
 		</span>
 	);
 }

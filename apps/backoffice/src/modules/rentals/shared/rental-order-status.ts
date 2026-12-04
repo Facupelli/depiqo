@@ -14,6 +14,11 @@ export type RentalOrderEffectiveStatus =
 	| "IN_PROGRESS"
 	| "FINISHED";
 
+export type ConfirmedRentalScheduledPhase =
+	| "UPCOMING"
+	| "IN_PROGRESS"
+	| "FINISHED";
+
 export type RentalOrderStatusPresentation = {
 	status: RentalOrderEffectiveStatus;
 	label: string;
@@ -93,6 +98,24 @@ export const RENTAL_ORDER_STATUS_PRESENTATION: Record<
 	},
 };
 
+export const RENTAL_SCHEDULED_PHASE_PRESENTATION = {
+	UPCOMING: {
+		label: "Programado",
+		badgeClassName: "bg-muted text-muted-foreground",
+	},
+	IN_PROGRESS: {
+		label: "En curso",
+		badgeClassName: RENTAL_ORDER_STATUS_PRESENTATION.IN_PROGRESS.badgeClassName,
+	},
+	FINISHED: {
+		label: "Finalizado",
+		badgeClassName: "bg-muted text-muted-foreground",
+	},
+} satisfies Record<
+	ConfirmedRentalScheduledPhase,
+	Pick<RentalOrderStatusPresentation, "label" | "badgeClassName">
+>;
+
 const RENTAL_ORDER_LEGEND_STATUSES = [
 	"DRAFT",
 	"CONFIRMED",
@@ -119,49 +142,34 @@ export function getRentalOrderStatusLabel(status: GetRentalsStatusDto): string {
 	return RENTAL_ORDER_STATUS_PRESENTATION[status].label;
 }
 
-function getRentalOrderEffectiveStatus(
-	rental: Pick<RentalOrderPeriodAware, "status" | "pickupAt" | "returnAt">,
-	referenceDate: Dayjs,
-): RentalOrderEffectiveStatus {
-	if (rental.status === "CANCELLED" || rental.status === "COMPLETED") {
-		return rental.status;
-	}
-
-	if (isRentalOrderPeriodAwareStatus(rental.status)) {
-		if (isRentalOrderInProgress(rental, referenceDate)) return "IN_PROGRESS";
-		if (isRentalOrderPastReturn(rental, referenceDate)) return "FINISHED";
-	}
-
-	return rental.status;
-}
-
 type RentalOrderPeriodAware = {
 	status: GetRentalsStatusDto;
 	pickupAt: Dayjs;
 	returnAt: Dayjs;
 };
 
-function isRentalOrderPeriodAwareStatus(status: GetRentalsStatusDto): boolean {
-	return status === "CONFIRMED";
+function getRentalOrderEffectiveStatus(
+	rental: RentalOrderPeriodAware,
+	referenceDate: Dayjs,
+): RentalOrderEffectiveStatus {
+	const phase = getConfirmedRentalScheduledPhase(
+		rental.status,
+		rental.pickupAt,
+		rental.returnAt,
+		referenceDate,
+	);
+	return phase === "IN_PROGRESS" || phase === "FINISHED"
+		? phase
+		: rental.status;
 }
 
-function isRentalOrderInProgress(
-	rental: Pick<RentalOrderPeriodAware, "pickupAt" | "returnAt">,
-	referenceDate: Dayjs,
-): boolean {
-	return (
-		(referenceDate.isSame(rental.pickupAt) ||
-			referenceDate.isAfter(rental.pickupAt)) &&
-		referenceDate.isBefore(rental.returnAt)
-	);
-}
-
-function isRentalOrderPastReturn(
-	rental: Pick<RentalOrderPeriodAware, "returnAt">,
-	referenceDate: Dayjs,
-): boolean {
-	return (
-		referenceDate.isSame(rental.returnAt) ||
-		referenceDate.isAfter(rental.returnAt)
-	);
+export function getConfirmedRentalScheduledPhase(
+	status: GetRentalsStatusDto,
+	start: Dayjs,
+	end: Dayjs,
+	now: Dayjs,
+): ConfirmedRentalScheduledPhase | null {
+	if (status !== "CONFIRMED") return null;
+	if (!now.isBefore(end)) return "FINISHED";
+	return now.isBefore(start) ? "UPCOMING" : "IN_PROGRESS";
 }

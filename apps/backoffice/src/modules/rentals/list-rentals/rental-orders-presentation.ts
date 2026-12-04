@@ -4,7 +4,10 @@ import type {
 } from "@repo/api-contracts";
 import type { Dayjs } from "dayjs";
 import type { ParsedRentalListItem } from "@/modules/rentals/rental.queries";
-import { getRentalOrderStatusPresentation } from "@/modules/rentals/shared/rental-order-status";
+import {
+	getRentalOrderStatusPresentation,
+	RENTAL_SCHEDULED_PHASE_PRESENTATION,
+} from "@/modules/rentals/shared/rental-order-status";
 import { getRelativeOrderDateContext } from "@/shared/utils/formatters";
 import type { RentalOrdersListSort } from "./components/rental-orders-list.context";
 
@@ -18,14 +21,15 @@ export function getNextRentalSortDirection(
 
 export function getRentalListStatus(rental: ParsedRentalListItem, now: Dayjs) {
 	const presentation = getRentalOrderStatusPresentation(rental, now);
-	if (presentation.status === "IN_PROGRESS") {
-		return { ...presentation, label: "Período en curso" };
-	}
-	if (presentation.status === "FINISHED") {
+	if (
+		presentation.status === "IN_PROGRESS" ||
+		presentation.status === "FINISHED"
+	) {
+		const schedule = RENTAL_SCHEDULED_PHASE_PRESENTATION[presentation.status];
 		return {
 			...presentation,
-			label: "Período finalizado",
-			badgeClassName: "bg-muted text-muted-foreground",
+			badgeClassName: schedule.badgeClassName,
+			label: `Período ${schedule.label.toLowerCase()}`,
 		};
 	}
 	return presentation;

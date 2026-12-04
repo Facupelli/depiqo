@@ -72,6 +72,8 @@ import { GetPublicTenantConfigHttpController } from './features/get-public-tenan
 import { GetPublicTenantConfigHandler } from './features/get-public-tenant-config/get-public-tenant-config.handler';
 import { GetCustomerSummaryHttpController } from './features/get-customer-summary/get-customer-summary.controller';
 import { GetCustomerSummaryHandler } from './features/get-customer-summary/get-customer-summary.handler';
+import { GetPendingCustomerOnboardingCountHttpController } from './features/get-pending-customer-onboarding-count/get-pending-customer-onboarding-count.controller';
+import { GetPendingCustomerOnboardingCountHandler } from './features/get-pending-customer-onboarding-count/get-pending-customer-onboarding-count.handler';
 import { GetRentalCustomersHttpController } from './features/get-rental-customers/get-rental-customers.controller';
 import { GetRentalCustomersHandler } from './features/get-rental-customers/get-rental-customers.handler';
 import { GetCurrentRentalCustomerProfileHttpController } from './customer/features/get-current-rental-customer-profile/get-current-rental-customer-profile.controller';
@@ -159,6 +161,7 @@ import {
     GetPublicTenantConfigHttpController,
     GetCustomerSummaryHttpController,
     GetRentalCustomersHttpController,
+    GetPendingCustomerOnboardingCountHttpController,
     GetStorefrontBranchScheduleSlotsHttpController,
     GetStorefrontBranchSchedulesHttpController,
     RegisterCustomDomainHttpController,
@@ -212,6 +215,7 @@ import {
     GetPublicTenantConfigHandler,
     GetCustomerSummaryHandler,
     GetRentalCustomersHandler,
+    GetPendingCustomerOnboardingCountHandler,
     GetStorefrontBranchScheduleSlotsHandler,
     GetStorefrontBranchSchedulesHandler,
     RegisterCustomDomainHandler,

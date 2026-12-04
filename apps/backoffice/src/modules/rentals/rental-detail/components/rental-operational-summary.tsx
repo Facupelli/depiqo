@@ -22,6 +22,7 @@ export function RentalOperationalSummary() {
 		isContractSigningSummaryError,
 	} = useRentalDetailContext();
 	const timezone = useBranchTimezone(rental.branchId);
+	const hasDelivery = rental.fulfillment.method === "DELIVERY";
 	const pickup = formatRentalDetailDateBlock(rental.period.start, timezone);
 	const returnDate = formatRentalDetailDateBlock(rental.period.end, timezone);
 	const pricing = rental.pricing;
@@ -76,10 +77,14 @@ export function RentalOperationalSummary() {
 					)}
 				</SummaryItem>
 
-				<SummaryItem label="Retiro">
+				<SummaryItem
+					label={hasDelivery ? "Inicio programado" : "Retiro programado"}
+				>
 					{pickup.date} · {pickup.time}
 				</SummaryItem>
-				<SummaryItem label="Devolución">
+				<SummaryItem
+					label={hasDelivery ? "Fin programado" : "Devolución programada"}
+				>
 					{returnDate.date} · {returnDate.time}
 				</SummaryItem>
 				<SummaryItem label="Contrato">
