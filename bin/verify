@@ -63,8 +63,11 @@ if (tab && tab !== selected) {
 
 // Executed by AXI via stdin, not in this process. The credentials are never browser CLI arguments.
 async function login({ target, origin, email, password, account }) {
-  const form = '#login-form';
-  const submit = '#login-submit';
+  const storefront = target === 'storefront';
+  const form = storefront ? '[data-customer-password-login] form' : '#login-form';
+  const submit = storefront ? `${form} button[type="submit"]` : '#login-submit';
+  const passwordOption = '[data-customer-password-login]:not([open]) > summary';
+  const errorSelector = storefront ? `${form} [data-slot="field-error"]` : '#login-error, #login-form [data-slot="field-error"]';
   const emailInput = `${form} input[name="email"][type="email"]:enabled`;
   const passwordInput = `${form} input[name="password"][type="password"]:enabled`;
   const enabledSubmit = `${submit}:enabled`;
@@ -73,8 +76,8 @@ async function login({ target, origin, email, password, account }) {
     const deadline = Date.now() + 30_000;
     do {
       const state = await page.eval(`() => {
-        const { target, origin, submit, emailInput, passwordInput, account, afterSubmit } =
-          ${JSON.stringify({ target, origin, submit, emailInput, passwordInput, account, afterSubmit })};
+        const { target, origin, submit, passwordOption, errorSelector, emailInput, passwordInput, account, afterSubmit } =
+          ${JSON.stringify({ target, origin, submit, passwordOption, errorSelector, emailInput, passwordInput, account, afterSubmit })};
         const path = location.pathname.endsWith('/') ? location.pathname.slice(0, -1) : location.pathname;
         if (location.origin !== origin) return 'unexpected-origin';
         if (target === 'backoffice' && path === '/change-password') return 'password-change';
@@ -90,7 +93,8 @@ async function login({ target, origin, email, password, account }) {
         if (path === '/login') {
           const button = document.querySelector(submit);
           const visible = (element) => element?.checkVisibility({ visibilityProperty: true });
-          if (afterSubmit && document.querySelector('#login-error, #login-form [data-slot="field-error"]')) return 'rejected';
+          if (afterSubmit && document.querySelector(errorSelector)) return 'rejected';
+          if (!afterSubmit && target === 'storefront' && visible(document.querySelector(passwordOption))) return 'password-option';
           if (!afterSubmit && !button?.disabled && visible(button) &&
               visible(document.querySelector(emailInput)) && visible(document.querySelector(passwordInput))) return 'login';
         }
@@ -108,7 +112,11 @@ async function login({ target, origin, email, password, account }) {
     if (status >= 400) return failure;
 
     failure = 'inspect-failed';
-    const state = await waitForState(false);
+    let state = await waitForState(false);
+    if (state === 'password-option') {
+      await page.click(passwordOption);
+      state = await waitForState(false);
+    }
     if (state !== 'login') return state === 'ready' ? 'reused' : state;
 
     failure = 'form-failed';
